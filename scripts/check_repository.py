@@ -19,7 +19,7 @@ SECRET = re.compile(
     r'|github_pat_[A-Za-z0-9_]{40,}'
     r'|AKIA[0-9A-Z]{16}'
 )
-LOCAL_LINK = re.compile(r'\[[^\]\n]*\]\(([^\s)]+)(?:\s+"[^"]*")?\)')
+LOCAL_LINK = re.compile(r'\[[^\]\n]*\]\((<[^>\n]+>|[^\s)]+)(?:\s+"[^"]*")?\)')
 
 
 def check_repository(root: Path, names: list[str]) -> list[str]:
@@ -60,12 +60,11 @@ def check_repository(root: Path, names: list[str]) -> list[str]:
                 errors.append(f'{name}:{number}: trailing whitespace')
             if SECRET.search(line):
                 errors.append(f'{name}:{number}: credential indicator (value redacted)')
-            if name.startswith('.github/workflows/'):
-                action = re.search(r'\buses:\s*[\'"]?([^\s\'"]+)', line)
-                if action:
-                    value = action.group(1)
-                    if not value.startswith('./') and not re.fullmatch(r'[^@]+@[0-9a-f]{40}', value):
-                        errors.append(f'{name}:{number}: external action requires immutable SHA')
+        if name.startswith('.github/workflows/'):
+            for action in re.finditer(r'\buses:\s*[\'"]?([^\s\'"]+)', content):
+                value = action.group(1)
+                if not value.startswith('./') and not re.fullmatch(r'[^@]+@[0-9a-f]{40}', value):
+                    errors.append(f'{name}: external action requires immutable SHA')
         if path.suffix == '.md':
             for match in LOCAL_LINK.finditer(content):
                 target = match.group(1).strip('<>')
@@ -77,7 +76,7 @@ def check_repository(root: Path, names: list[str]) -> list[str]:
                     errors.append(f'{name}: local link outside repository')
                 elif not linked.exists():
                     errors.append(f'{name}: missing local link: {parsed.path}')
-    return errors
+    return [SECRET.sub('[REDACTED]', error) for error in errors]
 
 
 def main() -> int:

@@ -1,6 +1,6 @@
 # Phase 0 validation evidence
 
-Date: 2026-12-04 (Asia/Bangkok). This record separates observed execution from intended controls. Final GitHub run and PR evidence will be added after push.
+Date: 2026-12-04 (Asia/Bangkok). This record separates observed execution from intended controls. PR and hosted validation evidence are recorded below.
 
 ## Baseline
 
@@ -12,8 +12,54 @@ Date: 2026-12-04 (Asia/Bangkok). This record separates observed execution from i
 
 - Initial test-first run: FAILED to import missing `scripts.check_repository`; expected pre-implementation absence, not a behavioral assertion result.
 - After implementing the validator: 11 behavioral tests PASSED using temporary synthetic repositories.
-- Repository-wide validation, negative hosted run, recovered hosted run and final independent review: pending below; do not infer them from local unit-test success.
+- Repository-wide validation, negative/recovered hosted runs and independent review evidence are recorded below.
 
 ## Current limitations
 
 No app build, database, deployment, actual PWA or physical-device test is applicable yet. No GitHub enforcement or external platform integration is inferred from a green validator. No production publishing, merging or permission/settings mutation was performed.
+
+## Exercised GitHub writes and hosted validation
+
+| Evidence | Result |
+| --- | --- |
+| Foundation commit `d61fae6b22b30bb0358aa8b9e0649f925eeea6a4` | Local commit and remote branch creation succeeded |
+| [PR #1](https://github.com/giaminh05/PrepTrack/pull/1) | Created against main; open, unmerged; actual PR write verified |
+| [Initial push run 47175762495](https://github.com/giaminh05/PrepTrack/actions/runs/47175762495) | COMPLETED AND VERIFIED: success at d61fae6 |
+| [Initial PR run 47175857112](https://github.com/giaminh05/PrepTrack/actions/runs/47175857112) | COMPLETED AND VERIFIED: success at d61fae6 |
+| [Negative run 47175896397](https://github.com/giaminh05/PrepTrack/actions/runs/47175896397) | Expected failure at `9928464a966efe04791e932a8bc91dda6f8e24df`, branch ci/negative-validation |
+| [Recovery run 47176040110](https://github.com/giaminh05/PrepTrack/actions/runs/47176040110) | Success at `e866cd569b2df9bce673571957d64e5953abeed3`; valid README restored |
+
+The intentional broken-link change exists only on the validation branch history, never in the foundation PR. At the time of the negative test, the restored validation branch was retained as evidence without a PR or merge authorization; see the later owner-merge observation below.
+
+Negative job `144501520201` logs were read through the GitHub connector. They show Python 3.12.3, read-only Contents/Metadata token permissions, the exact pinned checkout SHA and credential cleanup before tests. All 11 initial tests passed; `Validate repository` then reported `README.md: missing local link: docs/does-not-exist.md`, one error and exit code 1. Recovery succeeded without disabling checks. CLI log download was blocked at its redirected host, but the connector retrieved the logs successfully; no network policy was changed.
+
+## Independent review and regression evidence
+
+A separate read-only Codex reviewer evaluated original commit d61fae6 against baseline bd37477, the plan, actual diff and tests. It found no Critical/High findings, three Medium defects and one Low documentation inconsistency. It independently reran 11 tests and repository validation. This is independent agent review, not a GitHub human approval or author self-review.
+
+| Finding | Resolution and evidence |
+| --- | --- |
+| Medium: missing-link diagnostic echoed a detected credential | Sanitize all returned diagnostics; synthetic-token regression assertion failed before the fix and passed after |
+| Medium: multiline YAML uses bypassed action pin check | Scan uses values across line breaks; unpinned-action assertion failed before fix, passed after; pinned multiline form also covered |
+| Medium: angle-bracket links containing spaces bypassed checks | Parse angle destinations; missing and escaping cases each failed before fix and passed after; existing target covered |
+| Low: workflow description implied hosted git diff check | Clarified git diff check is local-only; validator already checks file whitespace in CI |
+
+Final local suite after fixes: 18/18 tests passed; repository validator zero errors; `git diff --check` passed. No known review findings remain unresolved; fixes are verified by regression checks rather than a second independent review. The reviewer did not verify final hosted CI or platform API responses independently.
+
+## Cloud continuity and final-head verification
+
+A fresh remote clone at `/tmp/preptrack-continuity`, checked out at original d61fae6, ran all 11 original tests and repository validation successfully with no installs and a clean working tree. This verifies checkout-based reproducibility within the existing cloud environment, not provisioning a second cloud machine. GitHub-hosted runs additionally verify execution on a separate runner.
+
+Final reviewed-fix/documentation commits are pushed to the same PR. Use the PR's current head and [checks](https://github.com/giaminh05/PrepTrack/pull/1/checks) for exact final SHA/run pairing; later changes invalidate earlier green runs. Do not mark final hosted validation passed until the current head's run succeeds. This avoids committing a self-referential final commit SHA.
+
+## Public visibility recheck
+
+Owner changed visibility after the original handoff. Repository metadata confirms public; GET rulesets succeeds with an empty list, main remains unprotected. Creating the intended main protection ruleset was attempted once and denied with HTTP 403 `Resource not accessible by integration`; no rule was created. Protection details and Actions settings reads remain denied. The previous private-plan restriction is historical, not the current blocker. Manual setup is documented in ENVIRONMENT_AUDIT.md. These follow-up changes affect documentation only; no workflow or application code changed.
+
+## Main ruleset verification after owner setup
+
+COMPLETED AND VERIFIED via GET rulesets, GET rulesets/28687317, GET rules/branches/main and GET branches/main: Protect main is active, targets the default branch main, has no bypass actors, and the integration cannot bypass. Effective gates: no deletion or force push; PR required; review threads resolved; `repository-quality` from GitHub Actions (integration 15368) required with strict up-to-date policy. Required approving review count is 0. Main now reports protected=true. This resolves the previously recorded protection blocker. No destructive enforcement probe or merge was performed. The documentation-only follow-up is tested locally and pushed to PR #1; exact final-head hosted checks are available on its checks tab.
+
+## Owner merged the validation branch
+
+GitHub reports PR #2, head ci/negative-validation, merged by the owner into main at `e4dd899d59b4b5548a9341117fa59e6951923d25`; main CI [47184338007](https://github.com/giaminh05/PrepTrack/actions/runs/47184338007) succeeded. PR #1 remained OPEN. The validation branch's broken-link change had already been restored, so its merge does not introduce the intentional broken link. However, it contains the initial validator with 11 tests, not the later independently identified fixes and 18-test suite. PR #1 remains the required forward integration; no revert or agent merge to main was performed. The agent merged origin/main into the foundation branch, verified 18 tests and repository validation locally, and pushed the synchronization. Final checks must pass for the latest PR #1 head before owner merge.
