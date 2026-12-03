@@ -16,7 +16,7 @@ Observed during Phase 0, 2026-12-04 (Asia/Bangkok). Commands were executed in `/
 | Rulesets | HTTP 403: Upgrade to GitHub Pro or make repository public | BLOCKED |
 | Actions enabled/default permissions/allowed actions | Each settings endpoint HTTP 403: Resource not accessible by integration | BLOCKED |
 | Workflow runs | Runs API readable; initially total_count=0. Execution evidence tracked separately | COMPLETED AND VERIFIED |
-| Private vulnerability reporting | Security advisories API 404; this does not establish availability or absence | IMPLEMENTED BUT NOT VERIFIED |
+| Private vulnerability reporting | Security advisories API 404; this does not establish availability or absence | BLOCKED |
 | Existing runtime | Python 3.12.14, Node v24.22.3, npm 11.19.1, Git 2.56.1, gh executable available | COMPLETED AND VERIFIED |
 | Registry access | HTTPS HEAD npm registry and PyPI simple endpoints each HTTP 200; no dependencies installed | COMPLETED AND VERIFIED |
 | General internet | Cloud status reports enforced restricted outbound policy with package-manager/GitHub hosts; successful allowed requests do not prove unrestricted access | COMPLETED AND VERIFIED |

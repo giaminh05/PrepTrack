@@ -2,7 +2,7 @@
 
 ## Implemented Phase 0 checks
 
-Run `python3 -m unittest discover -s tests -v`, `python3 scripts/check_repository.py` and `git diff --check`. The workflow runs these checks on pull requests and pushes to main, chore/project-foundation and ci/negative-validation; manual dispatch is defined but available only after the workflow reaches the default branch. No deploy job exists.
+Run `python3 -m unittest discover -s tests -v`, `python3 scripts/check_repository.py` and `git diff --check`. The workflow runs the test suite and repository validator; `git diff --check` is a local pre-commit check. Hosted validation runs on pull requests and pushes to main, chore/project-foundation and ci/negative-validation; manual dispatch is defined but available only after the workflow reaches the default branch. No deploy job exists.
 
 The repository validator checks mandatory nonempty records, UTF-8/LF/final newline/trailing whitespace, inline local Markdown file links, selected dangerous filenames, common credential markers and immutable external workflow action pins. It checks tracked and nonignored new files. It rejects symlinks. It does not validate Markdown anchors/reference links, remote URLs, YAML semantics, every credential format, binary secrets or Git history. Adding an asset must explicitly assess scanning and validation needs. The real GitHub run is the workflow execution evidence.
 

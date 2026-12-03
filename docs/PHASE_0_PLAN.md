@@ -29,3 +29,7 @@
 - Credential detection is a small heuristic, not comprehensive scanning or incident response.
 - Review risks: PR code executes on disposable GitHub-hosted runners; no secrets or privileged triggers; no persistent checkout credentials.
 - Workflow settings access, branch enforcement, billing, Sites deployment/PWA/data recovery require separate evidence.
+
+## Execution ledger
+
+Tasks 1–4 complete: audit and foundation implemented; initial local/hosted checks passed. Task 5 complete: push/PR succeeded, isolated negative CI failed as intended and recovery passed. Task 6: independent review completed; all findings addressed with regression checks; final push/current-head CI verification remains the handoff gate. Ruling: execute in the dedicated cloud checkout on the requested branch, with no additional worktree or application design approval round; user explicitly authorized Phase 0. No merge or deployment. See VALIDATION.md for execution evidence.

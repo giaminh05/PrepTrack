@@ -6,7 +6,7 @@
 | Main unprotected | BLOCKED | Rulesets report plan upgrade required; owner manually checks CI/review and approves merge; no automatic enforcement claimed |
 | Actions settings inaccessible | BLOCKED | Owner inspects enablement, allowed actions, default token and fork approval policy; actual run results in VALIDATION.md |
 | Sites runtime/data/PWA/recovery fit | PLANNED | Revalidate evidence and perform approved feasibility test after requirements |
-| GitHub-to-Sites automation | IMPLEMENTED BUT NOT VERIFIED | Only source-traceability procedure documented; no pipeline or API integration implemented |
+| GitHub-to-Sites automation | PLANNED | Only source-traceability procedure documented; no pipeline or API integration implemented |
 | Independent review / final CI | See VALIDATION.md | Must use exact final head and resolve material findings before owner merge |
 | Private security reporting | BLOCKED | Owner establishes verified confidential reporting route before production |
 | Comprehensive secret scanning / SAST | PLANNED | Current check is narrow; assess supported tools, private-repo entitlement and costs after stack selection |
