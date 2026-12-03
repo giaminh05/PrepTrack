@@ -4,6 +4,8 @@ Last updated: 2026-12-04 (Asia/Bangkok).
 
 ## Current phase
 
+Owner merged PR #2 (ci/negative-validation) into main at e4dd899d59b4b5548a9341117fa59e6951923d25. That branch had its intentional failure restored before merge, but contains only the initial foundation; the later review fixes and full handoff remain in PR #1. PR #1 has been synchronized with this main and must still be reviewed/merged to finish integration. See VALIDATION.md.
+
 Phase 0: technology-independent engineering foundation. Branch: `chore/project-foundation`, based on initial main commit `bd37477311495b3bb54c63fe3e393dc144cbd3b5`. Commit/PR/run identities are maintained in [validation evidence](VALIDATION.md) to avoid duplication and self-referential commit hashes.
 
 ## Delivered scope

@@ -29,7 +29,7 @@ No app build, database, deployment, actual PWA or physical-device test is applic
 | [Negative run 47175896397](https://github.com/giaminh05/PrepTrack/actions/runs/47175896397) | Expected failure at `9928464a966efe04791e932a8bc91dda6f8e24df`, branch ci/negative-validation |
 | [Recovery run 47176040110](https://github.com/giaminh05/PrepTrack/actions/runs/47176040110) | Success at `e866cd569b2df9bce673571957d64e5953abeed3`; valid README restored |
 
-The intentional broken-link change exists only on the validation branch history, never in the foundation PR. The restored validation branch is retained as evidence and has no PR or merge authorization.
+The intentional broken-link change exists only on the validation branch history, never in the foundation PR. At the time of the negative test, the restored validation branch was retained as evidence without a PR or merge authorization; see the later owner-merge observation below.
 
 Negative job `144501520201` logs were read through the GitHub connector. They show Python 3.12.3, read-only Contents/Metadata token permissions, the exact pinned checkout SHA and credential cleanup before tests. All 11 initial tests passed; `Validate repository` then reported `README.md: missing local link: docs/does-not-exist.md`, one error and exit code 1. Recovery succeeded without disabling checks. CLI log download was blocked at its redirected host, but the connector retrieved the logs successfully; no network policy was changed.
 
@@ -59,3 +59,7 @@ Owner changed visibility after the original handoff. Repository metadata confirm
 ## Main ruleset verification after owner setup
 
 COMPLETED AND VERIFIED via GET rulesets, GET rulesets/28687317, GET rules/branches/main and GET branches/main: Protect main is active, targets the default branch main, has no bypass actors, and the integration cannot bypass. Effective gates: no deletion or force push; PR required; review threads resolved; `repository-quality` from GitHub Actions (integration 15368) required with strict up-to-date policy. Required approving review count is 0. Main now reports protected=true. This resolves the previously recorded protection blocker. No destructive enforcement probe or merge was performed. The documentation-only follow-up is tested locally and pushed to PR #1; exact final-head hosted checks are available on its checks tab.
+
+## Owner merged the validation branch
+
+GitHub reports PR #2, head ci/negative-validation, merged by the owner into main at `e4dd899d59b4b5548a9341117fa59e6951923d25`; main CI [47184338007](https://github.com/giaminh05/PrepTrack/actions/runs/47184338007) succeeded. PR #1 remained OPEN. The validation branch's broken-link change had already been restored, so its merge does not introduce the intentional broken link. However, it contains the initial validator with 11 tests, not the later independently identified fixes and 18-test suite. PR #1 remains the required forward integration; no revert or agent merge to main was performed. The agent merged origin/main into the foundation branch, verified 18 tests and repository validation locally, and pushed the synchronization. Final checks must pass for the latest PR #1 head before owner merge.
