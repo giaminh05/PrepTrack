@@ -22,5 +22,3 @@ Start with [project status](docs/PROJECT_STATUS.md), [contributing](CONTRIBUTING
 | [Security](SECURITY.md) | Reporting and security principles |
 
 No application has been built or deployed. No application dependency manifest or database exists.
-
-[Intentional CI validation failure](docs/does-not-exist.md)
