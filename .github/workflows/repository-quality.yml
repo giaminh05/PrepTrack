@@ -1,0 +1,30 @@
+name: Repository quality
+
+on:
+  pull_request:
+  push:
+    branches: [main, chore/project-foundation, ci/negative-validation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify maintenance runtime
+        run: python3 -c 'import sys; print(sys.version); assert sys.version_info >= (3, 12)'
+      - name: Test repository safeguards
+        run: python3 -m unittest discover -s tests -v
+      - name: Validate repository
+        run: python3 scripts/check_repository.py
