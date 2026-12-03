@@ -11,9 +11,9 @@ Observed during Phase 0, 2026-12-04 (Asia/Bangkok). Commands were executed in `/
 | GitHub read | `git ls-remote --symref origin HEAD`, repository API and file read succeed | COMPLETED AND VERIFIED |
 | Reported permission | Repository metadata reports pull/push/admin/maintain/triage true; not proof every integration endpoint is allowed | COMPLETED AND VERIFIED |
 | Actual commit/push/PR | See VALIDATION.md for exercised writes and exact refs | Recorded there |
-| Main enforcement | Branch API returns `protected=false` | COMPLETED AND VERIFIED |
+| Main enforcement | Owner-created active ruleset 28687317; effective rules verified and branch API now returns `protected=true` | COMPLETED AND VERIFIED |
 | Protection detail API | HTTP 403: Resource not accessible by integration | BLOCKED |
-| Rulesets | Public follow-up: GET succeeds with empty list; POST denied with HTTP 403 Resource not accessible by integration | BLOCKED |
+| Rulesets | Owner-created Protect main active; detail/effective-rule GET succeeds; prior agent POST denied (403) | COMPLETED AND VERIFIED |
 | Actions enabled/default permissions/allowed actions | Each settings endpoint HTTP 403: Resource not accessible by integration | BLOCKED |
 | Workflow runs | Runs API readable; initially total_count=0. Execution evidence tracked separately | COMPLETED AND VERIFIED |
 | Private vulnerability reporting | Security advisories API 404; this does not establish availability or absence | BLOCKED |
@@ -39,3 +39,9 @@ The owner can inspect Settings → Actions → General for Actions enablement, a
 The owner reported changing visibility to public; the GitHub connector independently confirmed `visibility=public`. Rechecks: rulesets GET returns HTTP 200 with `[]`; main still reports `protected=false`; protection details and all three Actions settings reads still return HTTP 403. A single authorized attempt to create an active main ruleset returned HTTP 403 `Resource not accessible by integration`; no rule was created or existing setting changed. This is a GitHub integration permission denial, not an automatic sandbox approval rejection.
 
 Owner setup: open Settings → Rules → Rulesets and create an active branch ruleset for `refs/heads/main`. Require pull requests and the exact status-check context `repository-quality`; require branches to be up to date; block branch deletion and force pushes; require review threads resolved. Avoid broad bypasses. Require an approving reviewer only if another eligible reviewer is available: an author cannot approve their own PR. Owner authorization and independent agent review remain procedural requirements even when the approving-review count is zero. After saving, re-read rules and verify effective protection before calling it enforced. Do not merge PR #1 as part of setup.
+
+## Owner-created protection verified
+
+After the owner reported saving the ruleset, API checks verified ruleset `28687317`, name `Protect main`, enforcement `active`, target `branch`, condition `~DEFAULT_BRANCH` (main), no exclusions and empty bypass actors. The current integration reports `current_user_can_bypass=never`. `GET rules/branches/main` returns deletion, non_fast_forward, pull_request and required_status_checks rules from that ruleset; branch metadata reports `protected=true`.
+
+PR parameters: required approving review count 0; required review thread resolution true; stale-review dismissal, code-owner review and last-push approval false. Required check: `repository-quality`, integration 15368 (GitHub Actions), strict up-to-date policy true, enforcement on creation enabled. Owner approval remains a procedural gate, not an enforced approving-review requirement. No destructive push/delete or merge was attempted to test these settings; verification is readback of active/effective GitHub rules. This supersedes the earlier empty/unprotected observations and resolves the main-protection blocker without granting additional integration access.

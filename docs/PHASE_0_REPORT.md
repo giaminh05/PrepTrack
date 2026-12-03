@@ -28,9 +28,9 @@ NOT APPLICABLE: application build, domain tests, database/migration/E2E checks a
 
 ## Blockers, manual actions and costs
 
-BLOCKED: main is unprotected. After the owner changed the repo to public, rulesets can be listed (empty); the prior private-plan listing restriction is gone. Ruleset creation, protection and Actions-settings endpoints still deny integration access (403). This does not block actual workflow execution, which succeeded, but it prevents verified configuration/enforcement claims.
+COMPLETED AND VERIFIED: the owner created active main ruleset Protect main (28687317). Effective rules require PRs, resolved review threads and strict up-to-date `repository-quality` CI; deletion and force pushes are blocked. No bypass actors; main reports protected=true. Required approvals are zero, so human owner approval remains procedural. No merge was performed.
 
-Owner actions: inspect Actions settings/default permissions/fork policy and usage/billing; configure public-repository main protection manually using ENVIRONMENT_AUDIT.md; establish a verified confidential security-reporting route before production. The owner changed repository visibility to public; the agent confirmed it without changing visibility or plan. Until protections exist, manually verify PR head, CI and review; only the owner approves merging.
+BLOCKED: Actions settings API permissions and other non-enforcement follow-ups remain as documented. Owner actions: inspect Actions settings/default permissions/fork policy and usage/billing; establish a verified confidential security-reporting route before production; review the exact final PR head and CI before approving merge. The main-protection setup action is complete. The owner changed visibility and created the ruleset; the agent verified both without changing visibility or plan.
 
 No paid service was purchased. Existing cloud/GitHub usage may consume account quota; Actions overage or optional plan upgrades can cost money; the public rulesets endpoint no longer reports a required upgrade. Future Sites hosting/storage/traffic/auth/external-service charges are unknown until current entitlement/pricing and workload are verified. No promise of zero operating cost is made.
 

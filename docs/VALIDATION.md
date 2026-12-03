@@ -55,3 +55,7 @@ Final reviewed-fix/documentation commits are pushed to the same PR. Use the PR's
 ## Public visibility recheck
 
 Owner changed visibility after the original handoff. Repository metadata confirms public; GET rulesets succeeds with an empty list, main remains unprotected. Creating the intended main protection ruleset was attempted once and denied with HTTP 403 `Resource not accessible by integration`; no rule was created. Protection details and Actions settings reads remain denied. The previous private-plan restriction is historical, not the current blocker. Manual setup is documented in ENVIRONMENT_AUDIT.md. These follow-up changes affect documentation only; no workflow or application code changed.
+
+## Main ruleset verification after owner setup
+
+COMPLETED AND VERIFIED via GET rulesets, GET rulesets/28687317, GET rules/branches/main and GET branches/main: Protect main is active, targets the default branch main, has no bypass actors, and the integration cannot bypass. Effective gates: no deletion or force push; PR required; review threads resolved; `repository-quality` from GitHub Actions (integration 15368) required with strict up-to-date policy. Required approving review count is 0. Main now reports protected=true. This resolves the previously recorded protection blocker. No destructive enforcement probe or merge was performed. The documentation-only follow-up is tested locally and pushed to PR #1; exact final-head hosted checks are available on its checks tab.
