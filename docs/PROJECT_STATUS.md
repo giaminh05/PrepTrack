@@ -1,0 +1,28 @@
+# Project status
+
+Last updated: 2026-12-04 (Asia/Bangkok).
+
+## Current phase
+
+Phase 0: technology-independent engineering foundation. Branch: `chore/project-foundation`, based on initial main commit `bd37477311495b3bb54c63fe3e393dc144cbd3b5`. Commit/PR/run identities are maintained in [validation evidence](VALIDATION.md) to avoid duplication and self-referential commit hashes.
+
+## Delivered scope
+
+Governance documents, agent continuity instructions, PR conventions, repository validator and behavioral tests, least-privilege SHA-pinned Actions workflow, weekly Actions Dependabot configuration, requirements/architecture approval process, adaptive security/testing/release strategy and evidence-based Sites assessment.
+
+These are implemented artifacts; execution status is recorded in VALIDATION.md. Branch protection is not enforced. No application stack, dependencies, database, business features, Site or deployment has been created. No production credentials or paid services were introduced.
+
+## Decisions and gates
+
+Accepted Phase 0 constraints and implemented maintenance-tool choices are in DECISION_LOG.md. Application architecture has no approval. GitHub authoritative source with manual Sites source mapping is proposed and untested.
+
+- REQUIRES USER APPROVAL: merge this Phase 0 PR after review and passing CI.
+- BLOCKED: business requirements; repository enforcement/settings permissions; verified pricing and platform recovery/preview capabilities.
+- PLANNED: requirements discovery, architecture alternatives and owner approval before application foundation.
+- NOT APPLICABLE: application build/unit/database/E2E/deployment smoke testing, because no application exists.
+
+## Resume checklist
+
+Read AGENTS.md and linked docs, inspect git status and latest remote PR head, rerun CONTRIBUTING.md checks and verify current CI. Preserve unrelated work. Do not repeat completed work or start application scaffolding. See KNOWN_ISSUES.md for blockers.
+
+Stop after this foundation PR. Next action is owner review and provision of actual business requirements; follow the gated roadmap thereafter.
