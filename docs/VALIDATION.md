@@ -51,3 +51,7 @@ Final local suite after fixes: 18/18 tests passed; repository validator zero err
 A fresh remote clone at `/tmp/preptrack-continuity`, checked out at original d61fae6, ran all 11 original tests and repository validation successfully with no installs and a clean working tree. This verifies checkout-based reproducibility within the existing cloud environment, not provisioning a second cloud machine. GitHub-hosted runs additionally verify execution on a separate runner.
 
 Final reviewed-fix/documentation commits are pushed to the same PR. Use the PR's current head and [checks](https://github.com/giaminh05/PrepTrack/pull/1/checks) for exact final SHA/run pairing; later changes invalidate earlier green runs. Do not mark final hosted validation passed until the current head's run succeeds. This avoids committing a self-referential final commit SHA.
+
+## Public visibility recheck
+
+Owner changed visibility after the original handoff. Repository metadata confirms public; GET rulesets succeeds with an empty list, main remains unprotected. Creating the intended main protection ruleset was attempted once and denied with HTTP 403 `Resource not accessible by integration`; no rule was created. Protection details and Actions settings reads remain denied. The previous private-plan restriction is historical, not the current blocker. Manual setup is documented in ENVIRONMENT_AUDIT.md. These follow-up changes affect documentation only; no workflow or application code changed.

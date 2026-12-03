@@ -10,7 +10,7 @@ Phase 0: technology-independent engineering foundation. Branch: `chore/project-f
 
 Governance documents, agent continuity instructions, PR conventions, repository validator and behavioral tests, least-privilege SHA-pinned Actions workflow, weekly Actions Dependabot configuration, requirements/architecture approval process, adaptive security/testing/release strategy and evidence-based Sites assessment.
 
-Local 18-test suite and repository validation pass. Initial hosted push/PR CI, deliberate negative CI and recovery are verified. Independent review findings were fixed with regression checks. Exact current-head CI is linked from VALIDATION.md; verify it before merge. Dependabot is configured but its scheduled operation is not verified before default-branch activation. Branch protection is not enforced. No application stack, dependencies, database, business features, Site or deployment has been created. No production credentials or paid services were introduced.
+Local 18-test suite and repository validation pass. Initial hosted push/PR CI, deliberate negative CI and recovery are verified. Independent review findings were fixed with regression checks. Exact current-head CI is linked from VALIDATION.md; verify it before merge. Dependabot is configured but its scheduled operation is not verified before default-branch activation. Repository visibility is now verified public. Branch protection is not enforced: rulesets are readable but empty, and creation is denied by integration permissions (403). Owner manual setup is documented in ENVIRONMENT_AUDIT.md. No application stack, dependencies, database, business features, Site or deployment has been created. No production credentials or paid services were introduced.
 
 ## Decisions and gates
 

@@ -28,11 +28,11 @@ NOT APPLICABLE: application build, domain tests, database/migration/E2E checks a
 
 ## Blockers, manual actions and costs
 
-BLOCKED: main is unprotected; rulesets report a private-repository plan restriction. Protection and Actions-settings endpoints deny integration access. This does not block actual workflow execution, which succeeded, but it prevents verified configuration/enforcement claims.
+BLOCKED: main is unprotected. After the owner changed the repo to public, rulesets can be listed (empty); the prior private-plan listing restriction is gone. Ruleset creation, protection and Actions-settings endpoints still deny integration access (403). This does not block actual workflow execution, which succeeded, but it prevents verified configuration/enforcement claims.
 
-Owner actions: inspect Actions settings/default permissions/fork policy and usage/billing; decide whether a supported paid GitHub plan is warranted for private branch enforcement; establish a verified confidential security-reporting route before production. Repository visibility and plan were not changed. Until protections exist, manually verify PR head, CI and review; only the owner approves merging.
+Owner actions: inspect Actions settings/default permissions/fork policy and usage/billing; configure public-repository main protection manually using ENVIRONMENT_AUDIT.md; establish a verified confidential security-reporting route before production. The owner changed repository visibility to public; the agent confirmed it without changing visibility or plan. Until protections exist, manually verify PR head, CI and review; only the owner approves merging.
 
-No paid service was purchased. Existing cloud/GitHub usage may consume account quota; Actions overage or private-protection plan upgrades can cost money. Future Sites hosting/storage/traffic/auth/external-service charges are unknown until current entitlement/pricing and workload are verified. No promise of zero operating cost is made.
+No paid service was purchased. Existing cloud/GitHub usage may consume account quota; Actions overage or optional plan upgrades can cost money; the public rulesets endpoint no longer reports a required upgrade. Future Sites hosting/storage/traffic/auth/external-service charges are unknown until current entitlement/pricing and workload are verified. No promise of zero operating cost is made.
 
 ## Branch, PR and next phase
 

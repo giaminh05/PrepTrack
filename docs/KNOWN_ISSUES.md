@@ -3,7 +3,7 @@
 | Item | State | Impact / next action |
 | --- | --- | --- |
 | Business requirements absent | BLOCKED | Product architecture and feature implementation await owner requirements |
-| Main unprotected | BLOCKED | Rulesets report plan upgrade required; owner manually checks CI/review and approves merge; no automatic enforcement claimed |
+| Main unprotected | BLOCKED | Repo is now public and rulesets are readable but empty; creation denied by integration (403). Owner configures main protection manually; see ENVIRONMENT_AUDIT.md. No enforcement claimed |
 | Actions settings inaccessible | BLOCKED | Owner inspects enablement, allowed actions, default token and fork approval policy; actual run results in VALIDATION.md |
 | Sites runtime/data/PWA/recovery fit | PLANNED | Revalidate evidence and perform approved feasibility test after requirements |
 | GitHub-to-Sites automation | PLANNED | Only source-traceability procedure documented; no pipeline or API integration implemented |
