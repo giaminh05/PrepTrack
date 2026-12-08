@@ -37,7 +37,7 @@ export function inventoryHandler(dependencies: Dependencies) {
       const result = await dependencies.command(actor, command.requestId as string ?? null, command.action,
         command.payload as Record<string, unknown>)
       if (result.code === '42501') return reply(403, { code: 'permission' })
-      if (result.code === '23505' || result.code === 'P0002') return reply(409, { code: 'conflict' })
+      if (['23505', 'P0002', '40001'].includes(result.code ?? '')) return reply(409, { code: 'conflict' })
       if (result.code?.startsWith('22') || result.code?.startsWith('23')) return reply(422, { code: 'input' })
       if (result.code) return reply(503, { code: 'database' })
       return reply(200, result.data)

@@ -1,6 +1,6 @@
 export type Delivery = {
   id: string; token: string; tag: string; title: string; body: string
-  endpoint: string; p256dh: string; auth: string
+  recipient: string; endpoint: string; p256dh: string; auth: string
 }
 
 export function allowedPushEndpoint(value: string) {

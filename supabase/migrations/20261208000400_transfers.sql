@@ -1,19 +1,21 @@
 create function prep.read_trips(actor prep.members) returns jsonb
 language sql stable set search_path = '' as $$
-  select coalesce(jsonb_agg(trip),'[]'::jsonb) from (
-    select jsonb_build_object('id',t.id,'state',t.state,'courierId',t.courier_id,'courierName',m.display_name,
+  with visible as (
+    select t.*,row_number() over(order by t.created_at desc,t.id) as position from prep.trips t
+    where actor.role='manager' or t.courier_id=actor.id
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'state',t.state,'courierId',t.courier_id,'courierName',m.display_name,
       'createdAt',t.created_at,'deliveredAt',t.delivered_at,'resolution',t.resolution,
       'lines',(select jsonb_agg(jsonb_build_object(
         'id',l.id,'stockId',l.stock_id,'itemName',i.name,'unit',i.unit,
         'plannedQuantity',trim_scale(l.planned_quantity)::text,'actualQuantity',trim_scale(l.actual_quantity)::text,
-        'sourceQuantity',trim_scale(s.quantity)::text,'label',prep.jar_detail(s.jar_id),
+        'sourceQuantity',trim_scale(s.quantity)::text,'sourceRevision',s.revision,'label',prep.jar_detail(s.jar_id),
         'destinationLabel',prep.jar_detail(l.destination_jar_id),'destinationArea',a.name) order by i.name,l.id)
         from prep.trip_lines l join prep.stock s on s.id=l.stock_id join prep.items i on i.id=s.item_id
-        join prep.areas a on a.id=l.destination_area_id where l.trip_id=t.id)) as trip
-    from prep.trips t join prep.members m on m.id=t.courier_id
-    where actor.role='manager' or t.courier_id=actor.id
-    order by t.created_at desc limit 60
-  ) trips
+        join prep.areas a on a.id=l.destination_area_id where l.trip_id=t.id))
+    order by (t.state in ('open','needs_review')) desc,t.created_at desc,t.id),'[]'::jsonb)
+  from visible t join prep.members m on m.id=t.courier_id
+  where t.position<=60 or t.state in ('open','needs_review')
 $$;
 
 create function prep.create_trip(actor prep.members,payload jsonb) returns jsonb
@@ -134,6 +136,8 @@ declare
   reason text := btrim(coalesce(payload->>'reason',''));
   evidence jsonb;
   observed numeric;
+  observed_at timestamptz;
+  basis bigint;
 begin
   perform prep.require_store(actor,'norcross');
   perform prep.require_store(actor,'duluth');
@@ -143,11 +147,21 @@ begin
     select * into strict bin from prep.stock where id=line.stock_id;
     evidence := payload->'observedSource'->bin.id::text;
     if evidence is not null then
-      observed := prep.amount(bin.item_id,evidence,true);
-      perform prep.change_stock(operation,actor.id,bin.id,observed-bin.quantity,evidence,'delivery correction: ' || reason,now());
+      observed_at := (evidence->>'observedAt')::timestamptz;
+      basis := (evidence->>'basisRevision')::bigint;
+      if observed_at is null or basis is null or observed_at>now()+interval '5 minutes' then
+        raise exception 'Source count evidence is required' using errcode='22023';
+      end if;
+      if observed_at<bin.changed_at or basis<>bin.revision then
+        raise exception 'Source count conflicts with a later stock change' using errcode='40001';
+      end if;
+      observed := prep.amount(bin.item_id,evidence->'quantity',true);
+      perform prep.change_stock(operation,actor.id,bin.id,observed-bin.quantity,evidence->'quantity',
+        'delivery correction: ' || reason,observed_at);
       select * into strict bin from prep.stock where id=line.stock_id;
     end if;
-    available := prep.usable(bin,trip.delivered_at)-prep.reserved(bin.id,trip.id);
+    -- A verified physical delivery can contain held or expired stock. Its status travels with the jar.
+    available := bin.quantity-prep.reserved(bin.id,trip.id);
     if line.actual_quantity>available then
       raise exception 'Verified source stock is needed before delivery can post' using errcode='22023';
     end if;

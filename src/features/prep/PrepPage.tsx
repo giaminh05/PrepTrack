@@ -4,6 +4,7 @@ import type { Inventory, JarLabel as Label, StockRow, Store, UserContext } from 
 import { labelDate, quantityLabel, unitLabel } from '../../data/values'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import JarLabel from './JarLabel'
+import { useJarChange, type JarChange } from './useJarChange'
 
 type Job = { id: string; itemId: string; itemName: string; assignedTo: string; plannedQuantity: string; unit: string; completedAt: string | null }
 const decimal = (value: FormDataEntryValue | null) => String(value ?? '').trim().replace(',', '.')
@@ -82,40 +83,46 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
   </form>
 }
 
-function JarAction({ row, store, unit, manager, done }: { row: StockRow; store: Store; unit: string; manager: boolean; done: () => void }) {
+function JarAction({ row, store, unit, manager, disabled, submit }: {
+  row: StockRow; store: Store; unit: string; manager: boolean; disabled: boolean
+  submit: (change: JarChange) => Promise<void>
+}) {
   const label = row.label!
   const expired = label.useBy && label.useBy < store.today && !label.needsReview
   const [mode, setMode] = useState<'report' | 'dispose' | 'verify' | ''>('')
-  const { post, busy, error } = useMutation()
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
     const hasResolution = label.needsReview && manager
-    const result = await post(hasResolution ? 'resolve_jar' : 'report_jar', {
-      stockId: row.id, reason: values.get('reason'), quantity: mode === 'dispose' ? { value: decimal(values.get('quantity')), unitId: unit } : undefined,
-      disposition: mode === 'dispose' ? 'expired_disposed' : 'needs_review',
-      resolution: mode === 'verify' ? 'confirm_dates' : 'dispose',
-      preparedOn: values.get('made'), useBy: values.get('expiry'),
+    void submit({
+      action: hasResolution ? 'resolve_jar' : 'report_jar',
+      requestId: crypto.randomUUID(),
+      jarRef: label.jarRef,
+      payload: {
+        stockId: row.id, reason: values.get('reason'), quantity: mode === 'dispose' ? { value: decimal(values.get('quantity')), unitId: unit } : null,
+        disposition: mode === 'dispose' ? 'expired_disposed' : 'needs_review',
+        resolution: mode === 'verify' ? 'confirm_dates' : 'dispose',
+        preparedOn: values.get('made'), useBy: values.get('expiry'),
+      },
     })
-    if (result) { setMode(''); done() }
+    setMode('')
   }
   return <>
     <div className="button-row">
-      {expired && <button className="secondary" type="button" onClick={() => setMode('dispose')}>Đã bỏ hũ</button>}
-      {!label.needsReview && <button className="secondary" type="button" onClick={() => setMode('report')}>Cần kiểm tra</button>}
+      {expired && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>Đã bỏ hũ</button>}
+      {!label.needsReview && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('report')}>Cần kiểm tra</button>}
       {label.needsReview && manager && <>
-        <button className="secondary" type="button" onClick={() => setMode('verify')}>Xác minh tem</button>
-        <button className="secondary" type="button" onClick={() => setMode('dispose')}>Ghi bỏ hũ</button></>}
+        <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('verify')}>Xác minh tem</button>
+        <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>Ghi bỏ hũ</button></>}
     </div>
-    {mode && <form className="stack" onSubmit={submit}>
+    {mode && <form className="stack" onSubmit={save}>
       {mode === 'verify' && <div className="form-grid">
         <label>Ngày làm đã xác minh<input name="made" type="date" defaultValue={label.preparedOn ?? ''} required /></label>
         <label>Hạn dùng đã xác minh<input name="expiry" type="date" defaultValue={label.useBy ?? ''} required /></label>
       </div>}
       {mode === 'dispose' && <label>Lượng thực bỏ ({unitLabel(unit)})<input name="quantity" inputMode="decimal" defaultValue={row.quantity} required /></label>}
       <label>Lý do<input name="reason" defaultValue={expired && mode === 'dispose' ? 'Hết hạn' : ''} required maxLength={300} /></label>
-      <div className="button-row"><button disabled={busy}>Xác nhận</button><button type="button" className="secondary" onClick={() => setMode('')}>Hủy</button></div>
-      {error && <p className="error" role="alert">{error}</p>}
+      <div className="button-row"><button disabled={disabled}>Xác nhận</button><button type="button" className="secondary" onClick={() => setMode('')}>Hủy</button></div>
     </form>}
   </>
 }
@@ -127,12 +134,19 @@ export default function PrepPage({ context, inventory, store, refresh }: {
   const [label, setLabel] = useState<Label | null>(null)
   const [message, setMessage] = useState('')
   const manager = context.actor.role === 'manager'
+  const jarChange = useJarChange(context.actor.id, store.id, () => { setMessage('Đã ghi nhận xử lý hũ.'); refresh() })
+  const pending = jarChange.pending
   const jars = inventory.stock.filter(row => row.storeId === store.id && row.label && Number(row.quantity) > 0)
   const activeJobs = (jobs.value ?? []).filter(job => !job.completedAt)
 
   return <>
     <div className="page-heading"><div><h1>Làm mẻ</h1><p className="muted">{store.name}</p></div></div>
     {message && <p className="notice" role="status">{message}</p>}
+    {pending && <div className="notice">
+      <span>Hũ {pending.jarRef} · đang chờ xác nhận</span>
+      <button disabled={jarChange.busy} onClick={() => void jarChange.submit(pending)}>Thử gửi lại</button>
+    </div>}
+    {jarChange.error && <p className="error" role="alert">{jarChange.error}</p>}
     {jobs.error && <p className="error" role="alert">{jobs.error}</p>}
     {store.id === 'norcross' && <>
       {manager && <Assignment context={context} inventory={inventory} done={() => { jobs.reload(); setMessage('Đã phân công chuẩn bị.') }} />}
@@ -151,7 +165,7 @@ export default function PrepPage({ context, inventory, store, refresh }: {
           <p>{quantityLabel(row.quantity,item.unit)} · Hạn dùng {labelDate(tag.useBy)}</p>
           <div className="button-row"><button className="secondary" onClick={() => setLabel(tag)}>Xem tem</button></div>
           <JarAction row={row} store={store} unit={item.unit} manager={manager}
-            done={() => { refresh(); setMessage('Đã ghi nhận xử lý hũ.') }} />
+            disabled={jarChange.busy || pending !== null} submit={jarChange.submit} />
         </article>
       })}
     </section>

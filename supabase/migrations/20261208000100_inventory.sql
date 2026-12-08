@@ -262,7 +262,8 @@ $$;
 
 create function prep.usable(s prep.stock, p_time timestamptz default now()) returns numeric
 language sql stable set search_path = '' as $$
-  select case when s.jar_id is null then s.quantity
+  select case when s.jar_id is null
+      then case when exists(select 1 from prep.items i where i.id=s.item_id and i.is_prep) then 0 else s.quantity end
     when exists (select 1 from prep.jars j join prep.batches b on b.id=j.batch_id
       where j.id=s.jar_id and not j.needs_review and b.use_by >= prep.business_date(s.store_id,p_time))
     then s.quantity else 0 end

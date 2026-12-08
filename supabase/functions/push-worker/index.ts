@@ -30,7 +30,9 @@ Deno.serve(async request => {
     const attempts = await deliverPushBatch(data as Delivery[], async delivery => {
       const requestDetails = webPush.generateRequestDetails({
         endpoint: delivery.endpoint, keys: { p256dh: delivery.p256dh, auth: delivery.auth },
-      }, JSON.stringify({ title: delivery.title, body: delivery.body, tag: delivery.tag }), { vapidDetails: vapid, TTL: 900 })
+      }, JSON.stringify({
+        title: delivery.title, body: delivery.body, tag: delivery.tag, recipient: delivery.recipient,
+      }), { vapidDetails: vapid, TTL: 900 })
       const headers = new Headers()
       for (const [key, value] of Object.entries(requestDetails.headers)) headers.set(key, String(value))
       const response = await fetch(delivery.endpoint, {

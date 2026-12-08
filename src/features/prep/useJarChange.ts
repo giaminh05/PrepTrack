@@ -1,0 +1,63 @@
+import { useEffect, useRef, useState } from 'react'
+import { invoke, RequestError } from '../../data/api'
+import { readDevice, updateDevice } from '../../data/deviceStore'
+
+export type JarChange = {
+  requestId: string
+  action: 'report_jar' | 'resolve_jar'
+  jarRef: string
+  payload: Record<string, unknown>
+}
+
+export function useJarChange(actorId: string, storeId: string, confirmed: () => void) {
+  const key = 'jar-action:' + actorId + ':' + storeId
+  const [pending, setPending] = useState<JarChange | null>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const running = useRef(false)
+
+  useEffect(() => {
+    let mounted = true
+    void readDevice<JarChange>(key).then(saved => {
+      if (mounted) setPending(saved ?? null)
+    }).catch(() => {
+      if (mounted) setError('Chưa mở được hồ sơ xử lý hũ trên thiết bị. Hãy tải lại PrepTrack.')
+    })
+    return () => { mounted = false }
+  }, [key])
+
+  async function clear(change: JarChange) {
+    const remaining = await updateDevice<JarChange>(key, saved =>
+      saved?.requestId === change.requestId ? undefined : saved)
+    setPending(remaining ?? null)
+  }
+
+  async function submit(candidate: JarChange) {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    setError('')
+    try {
+      // Reserve one persisted identity before sending, including across tabs on this phone.
+      const stored = await updateDevice<JarChange>(key, saved => saved ?? candidate)
+      if (!stored) throw new Error('Pending operation was not saved')
+      setPending(stored)
+      if (stored.requestId !== candidate.requestId) return
+      try {
+        await invoke(stored.action, stored.payload, stored.requestId, undefined, actorId)
+      } catch (reason) {
+        if (reason instanceof RequestError && ['input', 'conflict', 'size'].includes(reason.code)) await clear(stored)
+        throw reason
+      }
+      await clear(stored)
+      confirmed()
+    } catch (reason) {
+      setError(reason instanceof RequestError ? reason.message : 'Chưa xác nhận đã lưu trên thiết bị. Hãy thử lại.')
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+
+  return { pending, busy, error, submit }
+}

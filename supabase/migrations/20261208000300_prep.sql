@@ -1,13 +1,15 @@
 create function prep.read_prep(actor prep.members) returns jsonb
 language sql stable set search_path = '' as $$
-  select coalesce(jsonb_agg(job),'[]'::jsonb) from (
-    select jsonb_build_object('id',j.id,'itemId',i.id,'itemName',i.name,'unit',i.unit,
-      'assignedTo',m.display_name,'plannedQuantity',trim_scale(j.planned_quantity)::text,
-      'createdAt',j.created_at,'completedAt',j.completed_at) as job
-    from prep.jobs j join prep.items i on i.id=j.item_id join prep.members m on m.id=j.assigned_to
+  with visible as (
+    select j.*,row_number() over(order by j.created_at desc,j.id) as position from prep.jobs j
     where actor.role='manager' or j.assigned_to=actor.id
-    order by j.created_at desc limit 60
-  ) jobs
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('id',j.id,'itemId',i.id,'itemName',i.name,'unit',i.unit,
+    'assignedTo',m.display_name,'plannedQuantity',trim_scale(j.planned_quantity)::text,
+    'createdAt',j.created_at,'completedAt',j.completed_at)
+    order by (j.completed_at is null) desc,j.created_at desc,j.id),'[]'::jsonb)
+  from visible j join prep.items i on i.id=j.item_id join prep.members m on m.id=j.assigned_to
+  where j.position<=60 or j.completed_at is null
 $$;
 
 create function prep.assign_prep(actor prep.members,payload jsonb) returns jsonb
@@ -133,7 +135,8 @@ begin
   if payload->>'resolution'='confirm_dates' then
     made := (payload->>'preparedOn')::date;
     expires := (payload->>'useBy')::date;
-    if made is null or expires is null or expires<made or made>prep.business_date(bin.store_id)
+    if made is null or expires is null or not isfinite(made) or not isfinite(expires)
+      or expires<made or made>prep.business_date(bin.store_id)
       or batch.prepared_on is not null and batch.prepared_on<>made
       or batch.use_by is not null and batch.use_by<>expires then
       raise exception 'Verified original dates are required' using errcode='22023';

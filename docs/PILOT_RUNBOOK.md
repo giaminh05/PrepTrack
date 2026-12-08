@@ -16,7 +16,7 @@ npm exec -- playwright install chromium
 npm run test:e2e
 ```
 
-Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to the absolute binary path when using a compatible installed Chromium. The SQL runner creates a disposable PostgreSQL 17 container, applies the committed migrations, and checks authorization, counts and unknown quantities, expiry, disposal, transfer retries, integrated pilot behavior, and push retry records. Browser tests use an isolated HTTP fixture for identity and transport, including a pilot scenario backed by the migrated PostgreSQL database. The production Edge functions provide the normal API. The physical printer and real operating-system push reception require a store-device check.
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to the absolute binary path when using a compatible installed Chromium. The SQL runner creates a disposable PostgreSQL 17 container, applies the committed migrations, and checks authorization, count and delivery reconciliation, expiry, disposal, concurrent delivery retries and push revocation. Browser tests use synthetic identity and HTTP fixtures, including a pilot scenario backed by the migrated PostgreSQL database and a lost-response retry after reloading. The production Edge functions provide the normal API. The physical printer and operating-system push reception require a store-device check.
 
 ## Local Supabase and account setup
 

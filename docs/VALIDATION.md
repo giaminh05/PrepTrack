@@ -14,7 +14,7 @@ Date: 2026-12-04 (Asia/Bangkok). This record separates observed execution from i
 - After implementing the validator: 11 behavioral tests PASSED using temporary synthetic repositories.
 - Repository-wide validation, negative/recovered hosted runs and independent review evidence are recorded below.
 
-## Current limitations
+## Phase 0 limitations
 
 No app build, database, deployment, actual PWA or physical-device test is applicable yet. No GitHub enforcement or external platform integration is inferred from a green validator. No production publishing, merging or permission/settings mutation was performed.
 
@@ -69,3 +69,20 @@ GitHub reports PR #2, head ci/negative-validation, merged by the owner into main
 The owner merged [PR #1](https://github.com/giaminh05/PrepTrack/pull/1) at `7edc0c17150be6bc1a9e9c1de91e94252d3acf3e`. [PR CI](https://github.com/giaminh05/PrepTrack/actions/runs/47184587611) and [the merge push run](https://github.com/giaminh05/PrepTrack/actions/runs/47184937644) succeeded.
 
 On 2026-12-08 the owner approved the architecture direction and Free budget. In an isolated scratch directory, `npm install --package-lock-only --ignore-scripts` resolved the planned dependency versions on Node 24.22.3 and npm 11.19.1. `npm audit --package-lock-only --json` initially reported four moderate advisories in the Workbox candidate. The native-service-worker candidate resolved and its audit reported zero findings. These checks cover package metadata and a resolved candidate lock. Application build, Edge loading, migrations and actual device operation are planned verification.
+
+## PrepTrack MVP local validation
+
+The reviewed work uses the `feat/preptrack-mvp` worktree based on the Phase 0 main revision. All execution used synthetic data. The private operations in the browser pilot run through the migrated PostgreSQL database using a synthetic HTTP and identity fixture.
+
+| Check | Observed result |
+| --- | --- |
+| `python3 -m unittest discover -s tests` and `python3 scripts/check_repository.py` | All 18 repository tests passed and the repository validator reported zero errors. |
+| `npm run check:app` and `npm audit --audit-level=high` | ESLint, TypeScript, three unit tests and the production build passed. The audit reported zero vulnerabilities. |
+| `python3 scripts/test_database.py --container preptrack-sql-test` | Thirteen SQL scenarios and concurrent delivery tests passed against PostgreSQL 17. Two requests using the same ID returned the same result. Two IDs for the same trip posted one debit and one credit. |
+| `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e` | Eight mobile Chromium tests passed. In the integrated pilot, delivering 3 L raised Duluth from 1 L to 4 L and closed its low-stock alert. The label preview produced one page at 2.25 × 1.25 inches. |
+| Isolated Deno 2.9.6 type check | Both inventory and push-worker entry points passed. |
+| Isolated export and restore | A synthetic PostgreSQL snapshot was restored in a separate database during implementation. Readback verified the final quantity, one delivery ledger operation and the direct API grant restriction. Hosted custody and restore remain pending. |
+
+Independent review covered `8a2ef7e`. Local regression checks verified the resulting changes. Revision and timestamp checks protect count and delivery corrections. A confirmed late delivery can move an expired jar while preserving its exclusion from usable stock. Open work and unresolved reports remain available after recent history fills. Jar actions retain their request ID through a reload. Membership revocation disables push enrollment, and the service worker checks the active enrolled account before displaying content. The final branch still needs exact-head GitHub CI and pilot verification.
+
+The Supabase CLI could not create its configuration in the protected Cloud home directory. Docker PostgreSQL and the isolated Deno checker verified schema behavior and Edge code. The approved Supabase target, actual Android and Chowbus printing, and app-closed phone notification reception require the [pilot checks](PILOT_RUNBOOK.md).

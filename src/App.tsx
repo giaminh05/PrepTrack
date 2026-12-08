@@ -5,9 +5,9 @@ import type { Inventory, UserContext } from '../supabase/functions/_shared/contr
 import { activeView, views } from './navigation'
 import { registerWorker } from './registerWorker'
 import { authClient } from './auth/session'
-import { invoke } from './data/api'
+import { invoke, RequestError } from './data/api'
 import AlertsPage from './features/alerts/AlertsPage'
-import { disableDevicePush } from './features/alerts/pushSubscriptions'
+import { clearPushEnrollment, disableDevicePush, syncPushActor } from './features/alerts/pushSubscriptions'
 import TransferPage from './features/transfer/TransferPage'
 import PrepPage from './features/prep/PrepPage'
 import CountPage from './features/count/CountPage'
@@ -59,8 +59,14 @@ export default function App() {
   useEffect(() => registerWorker(activate => setUpdate(() => activate)), [])
   useEffect(() => {
     if (!authClient) return
-    const { data: { subscription } } = authClient.auth.onAuthStateChange((_event, value) => setSession(value))
-    return () => subscription.unsubscribe()
+    let latest = 0
+    const { data: { subscription } } = authClient.auth.onAuthStateChange((_event, value) => {
+      const version = ++latest
+      void syncPushActor(value?.user.id ?? null).catch(() => undefined).then(() => {
+        if (version === latest) setSession(value)
+      })
+    })
+    return () => { latest++; subscription.unsubscribe() }
   }, [])
   useEffect(() => {
     if (!currentId) return
@@ -70,10 +76,16 @@ export default function App() {
       invoke<Inventory>('read_inventory', {}, undefined, controller.signal),
     ]).then(([context, inventory]) => {
       if (controller.signal.aborted) return
+      if (context.value.actor.role !== 'manager') void clearPushEnrollment(currentId).catch(() => undefined)
       setError('')
       setData({ context: context.value, inventory: inventory.value })
     }).catch((reason: Error) => {
-      if (!controller.signal.aborted) setError(reason.message)
+      if (!controller.signal.aborted) {
+        if (reason instanceof RequestError && ['permission', 'auth'].includes(reason.code)) {
+          void clearPushEnrollment(currentId).catch(() => undefined)
+        }
+        setError(reason.message)
+      }
     })
     return () => controller.abort()
   }, [currentId, revision])
@@ -90,7 +102,7 @@ export default function App() {
         {currentId ? <div className="account">
           {activeData && <span>{activeData.context.actor.name}</span>}
           <button className="subtle" onClick={() => {
-            void disableDevicePush().catch(() => undefined).then(() => authClient?.auth.signOut({ scope: 'local' })).then(result => {
+            void disableDevicePush(currentId).catch(() => undefined).then(() => authClient?.auth.signOut({ scope: 'local' })).then(result => {
               const failure = result?.error
               if (failure) setError('Chưa đăng xuất được. Hãy thử lại.')
               else { setData(null); setSelected(null); setError('') }

@@ -43,6 +43,18 @@ create table prep.push_deliveries (
   unique(event_key,subscription_id,enrollment_at)
 );
 
+create function prep.revoke_member_push() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  update prep.push_subscriptions set enabled=false where manager_id=new.id and enabled;
+  return new;
+end;
+$$;
+
+create trigger preptrack_revoke_member_push after update of role,active on prep.members
+for each row when (old.active and old.role='manager' and (not new.active or new.role<>'manager'))
+execute function prep.revoke_member_push();
+
 create function prep.read_alerts(actor prep.members) returns jsonb language plpgsql stable set search_path = '' as $$
 begin
   if actor.role<>'manager' then raise exception 'Manager access is required' using errcode='42501'; end if;
@@ -192,7 +204,7 @@ begin
     from ready where d.id=ready.id returning d.*
   )
   select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'token',d.claim_token,'tag',d.event_key,
-    'title',d.title,'body',d.body,'endpoint',s.endpoint,'p256dh',s.p256dh,'auth',s.auth_secret)),'[]'::jsonb) into result
+    'title',d.title,'body',d.body,'recipient',s.manager_id,'endpoint',s.endpoint,'p256dh',s.p256dh,'auth',s.auth_secret)),'[]'::jsonb) into result
   from claimed d join prep.push_subscriptions s on s.id=d.subscription_id;
   return result;
 end;
@@ -200,14 +212,18 @@ $$;
 
 create function public.preptrack_finish_push(delivery_id uuid,delivery_token uuid,status_code integer) returns void
 language plpgsql set search_path = '' as $$
-declare subscription uuid;
+declare
+  subscription uuid;
+  enrollment timestamptz;
 begin
   update prep.push_deliveries set http_status=status_code,
     completed_at=case when status_code between 200 and 299 or status_code in (404,410) or tries>=6 then now() end,
     next_attempt=now()+make_interval(mins => least(60,5*tries)),
     claim_token=null
-  where id=delivery_id and claim_token=delivery_token returning subscription_id into subscription;
-  if status_code in (404,410) then update prep.push_subscriptions set enabled=false where id=subscription; end if;
+  where id=delivery_id and claim_token=delivery_token returning subscription_id,enrollment_at into subscription,enrollment;
+  if status_code in (404,410) then
+    update prep.push_subscriptions set enabled=false where id=subscription and enrolled_at=enrollment;
+  end if;
 end;
 $$;
 

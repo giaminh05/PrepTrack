@@ -15,6 +15,7 @@ begin
     '{"itemId":"frozen-bananas","scope":"duluth","quantity":{"value":"1","unitId":"L"}}');
   pending := public.preptrack_claim_push(10);
   assert jsonb_array_length(pending)=1, 'target opted-in manager once';
+  assert pending #>> '{0,recipient}'=actor::text, 'push carries its intended manager identity';
   delivery := (pending #>> '{0,id}')::uuid;
   first_claim := (pending #>> '{0,token}')::uuid;
   perform public.preptrack_finish_push(delivery,first_claim,503);

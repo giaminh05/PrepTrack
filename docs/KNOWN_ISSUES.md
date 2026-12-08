@@ -8,7 +8,7 @@
 | Actual hosted Supabase gateway | PLANNED | The CLI needs a writable home configuration. PostgreSQL tests and independently typed Edge handlers are available in Cloud. Verify real Supabase Auth and Functions in an approved pilot environment. |
 | Actual Chowbus label printing | PLANNED | Owner photo establishes thermal, USB + Ethernet, ZPL and individually cut labels. Verify manufacturer/model, DPI, roll dimensions and print from the installed Android PWA |
 | Free hosting and recovery | PLANNED | Confirm project creation permission, hosted entitlement, approved private export destination and restore readback |
-| Independent review / final CI | See VALIDATION.md | Must use exact final head and resolve material findings before owner merge |
+| Independent review / final CI | IMPLEMENTED BUT NOT VERIFIED | Independent review covered the initial MVP head. Local regressions passed after fixes. Exact final PR head and hosted CI are pending. See [validation](VALIDATION.md#preptrack-mvp-local-validation). |
 | Private security reporting | BLOCKED | Owner establishes verified confidential reporting route before production |
 | Comprehensive secret scanning / SAST | PLANNED | Current check is narrow; assess supported tools, private-repo entitlement and costs after stack selection |
 | Physical mobile verification | PLANNED | Browser automation is insufficient for iOS/Android install/service-worker behavior |

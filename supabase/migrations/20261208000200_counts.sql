@@ -20,19 +20,27 @@ create table prep.count_lines (
   resolved_at timestamptz
 );
 
+create index count_lines_report_state on prep.count_lines(count_id,state);
+
 create function prep.read_counts(actor prep.members) returns jsonb
 language sql stable set search_path = '' as $$
-  select coalesce(jsonb_agg(to_jsonb(report)),'[]'::jsonb) from (
+  with history as (
+    select c.*,row_number() over(partition by c.store_id order by c.submitted_at desc,c.id) as position
+    from prep.counts c where c.store_id=any(actor.stores)
+  )
+  select coalesce(jsonb_agg(to_jsonb(report) order by (report.review<>'[]'::jsonb) desc,report."submittedAt" desc),
+    '[]'::jsonb) from (
     select c.id,c.store_id as "storeId",c.business_date as "businessDate",c.submitted_at as "submittedAt",
       m.display_name as "actorName",
       (select count(*) from prep.count_lines l where l.count_id=c.id and l.state='posted') as posted,
       (select count(*) from prep.count_lines l where l.count_id=c.id and l.state='uncounted') as uncounted,
       coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'item',i.name,'unit',i.unit,'stockId',l.stock_id,
-        'quantity',trim_scale(l.quantity)::text,'reason',l.reason))
-        from prep.count_lines l join prep.items i on i.id=l.item_id where l.count_id=c.id and l.state='needs_review'),'[]') as review
-    from prep.counts c join prep.members m on m.id=c.actor_id
-    where c.store_id=any(actor.stores)
-    order by c.submitted_at desc limit 21
+        'quantity',trim_scale(l.quantity)::text,'reason',l.reason,'stockRevision',s.revision,
+        'requiresDates',i.is_prep and s.jar_id is null))
+        from prep.count_lines l join prep.items i on i.id=l.item_id left join prep.stock s on s.id=l.stock_id
+        where l.count_id=c.id and l.state='needs_review'),'[]') as review
+    from history c join prep.members m on m.id=c.actor_id
+    where c.position<=21 or exists(select 1 from prep.count_lines l where l.count_id=c.id and l.state='needs_review')
   ) report
 $$;
 
@@ -109,10 +117,12 @@ begin
     if status<>'uncounted' and item.is_prep and jar_id is null and amount>0 then
       original_prepared := nullif(line->>'preparedOn','')::date;
       original_expiry := nullif(line->>'useBy','')::date;
-      unknown_dates := status='needs_review' or original_prepared is null or original_expiry is null or original_expiry<original_prepared;
+      unknown_dates := status='needs_review' or original_prepared is null or original_expiry is null
+        or not isfinite(original_prepared) or not isfinite(original_expiry) or original_prepared>day or original_expiry<original_prepared;
       insert into prep.batches(item_id,maker,maker_name,prepared_on,use_by)
-      values(item.id,actor.id,coalesce(nullif(left(line->>'makerName',80),''),'Tem cũ'),original_prepared,
-        case when original_expiry>=original_prepared then original_expiry end) returning id into batch_id;
+      values(item.id,actor.id,coalesce(nullif(left(line->>'makerName',80),''),'Tem cũ'),
+        case when not unknown_dates then original_prepared end,case when not unknown_dates then original_expiry end)
+        returning id into batch_id;
       insert into prep.jars(batch_id,item_id,fill_quantity,fill_input,needs_review)
       values(batch_id,item.id,amount,line->'quantity',unknown_dates) returning id into jar_id;
       if unknown_dates then
@@ -155,21 +165,48 @@ declare
   line prep.count_lines;
   bin prep.stock;
   report prep.counts;
+  item prep.items;
   amount numeric;
-  observed timestamptz := coalesce((payload->>'observedAt')::timestamptz,now());
+  observed timestamptz := (payload->>'observedAt')::timestamptz;
+  basis bigint := (payload->>'basisRevision')::bigint;
   reason text := btrim(coalesce(payload->>'reason',''));
+  made date;
+  expires date;
+  batch uuid;
+  jar uuid;
+  corrected_bin uuid;
 begin
   select * into strict line from prep.count_lines where id=(payload->>'lineId')::uuid and state='needs_review';
   select * into strict report from prep.counts where id=line.count_id;
   perform prep.require_store(actor,report.store_id);
   select * into strict bin from prep.stock where id=line.stock_id;
-  if length(reason) not between 1 and 300 or observed<line.observed_at or observed>now()+interval '5 minutes'
-      or observed<bin.changed_at or prep.count_conflict(bin) then
-    raise exception 'Recount conflicts with a later observation or open delivery' using errcode='22023';
+  if length(reason) not between 1 and 300 or observed is null or basis is null or observed>now()+interval '5 minutes' then
+    raise exception 'Recount evidence is required' using errcode='22023';
+  end if;
+  if basis<>bin.revision or observed<line.observed_at or observed<bin.changed_at or prep.count_conflict(bin) then
+    raise exception 'Recount conflicts with a later observation or open delivery' using errcode='40001';
   end if;
   amount := prep.amount(line.item_id,payload->'finalQuantity',true);
+  select * into strict item from prep.items where id=line.item_id;
+  if item.is_prep and bin.jar_id is null and amount>0 then
+    made := (payload->>'preparedOn')::date;
+    expires := (payload->>'useBy')::date;
+    if made is null or expires is null or not isfinite(made) or not isfinite(expires)
+      or expires<made or made>prep.business_date(report.store_id) then
+      raise exception 'Verified dates are required to add a prep jar' using errcode='22023';
+    end if;
+    if bin.quantity>0 then
+      perform prep.change_stock(operation,actor.id,bin.id,-bin.quantity,null,'replaced jarless entry: ' || reason,observed);
+    end if;
+    insert into prep.batches(item_id,maker,maker_name,prepared_on,use_by)
+    values(item.id,actor.id,'Tem cũ',made,expires) returning id into batch;
+    insert into prep.jars(batch_id,item_id,fill_quantity,fill_input)
+    values(batch,item.id,amount,payload->'finalQuantity') returning id into jar;
+    corrected_bin := prep.bin_id(report.store_id,line.area_id,item.id,jar);
+    select * into strict bin from prep.stock where id=corrected_bin;
+  end if;
   perform prep.change_stock(operation,actor.id,bin.id,amount-bin.quantity,payload->'finalQuantity','count correction: ' || reason,observed);
-  update prep.count_lines set state='reconciled',resolved_at=now() where id=line.id;
+  update prep.count_lines set state='reconciled',resolved_at=now(),stock_id=bin.id,quantity=amount where id=line.id;
   return jsonb_build_object('id',line.id);
 end;
 $$;

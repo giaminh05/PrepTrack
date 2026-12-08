@@ -15,11 +15,11 @@ export class RequestError extends Error {
 }
 
 export async function invoke<T>(
-  action: string, payload: Record<string, unknown> = {}, requestId?: string, signal?: AbortSignal,
+  action: string, payload: Record<string, unknown> = {}, requestId?: string, signal?: AbortSignal, expectedActorId?: string,
 ): Promise<ApiResult<T>> {
-  const session = await authClient?.auth.getSession()
-  const token = session?.data.session?.access_token
-  if (!token) throw new RequestError('auth')
+  const session = (await authClient?.auth.getSession())?.data.session
+  const token = session?.access_token
+  if (!token || expectedActorId && session.user.id !== expectedActorId) throw new RequestError('auth')
   const response = await fetch(supabaseUrl + '/functions/v1/inventory', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: publishableKey, Authorization: 'Bearer ' + token },

@@ -5,7 +5,7 @@ test('a failed provider delivery records a retryable response on the claimed att
   const recorded: unknown[] = []
   const attempts = await deliverPushBatch([{
     id: 'delivery', token: 'claim', tag: 'low:fixture', title: 'Sắp hết', body: 'Classic Milk Tea · Duluth',
-    endpoint: 'https://fcm.googleapis.com/fcm/send/synthetic', p256dh: 'fixture', auth: 'fixture',
+    recipient: 'manager-fixture', endpoint: 'https://fcm.googleapis.com/fcm/send/synthetic', p256dh: 'fixture', auth: 'fixture',
   }], async () => { throw new Error('synthetic network interruption') },
   async (id, token, status) => { recorded.push({ id, token, status }) })
   expect(attempts).toBe(1)

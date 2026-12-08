@@ -8,7 +8,10 @@ import type { DraftLine } from './countContract'
 import { loadDraft, saveDraft } from './draftStore'
 
 type Draft = { id: string; lines: DraftLine[] }
-type Review = { id: string; stockId: string | null; item: string; unit: string; quantity: string | null; reason: string }
+type Review = {
+  id: string; stockId: string | null; item: string; unit: string; quantity: string | null; reason: string
+  stockRevision: number; requiresDates: boolean
+}
 type CountReport = {
   id: string; storeId: string; actorName: string; businessDate: string; submittedAt: string
   posted: number; uncounted: number; review: Review[]
@@ -17,19 +20,34 @@ type CountResult = { id: string; posted: number; uncounted: number; review: numb
 
 function Recount({ line, reload }: { line: Review; reload: () => void }) {
   const { post, busy, error } = useMutation()
+  const [observation, setObservation] = useState({ value: '', basisRevision: line.stockRevision, observedAt: '' })
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const result = await post('reconcile_count', { lineId: line.id, finalQuantity: {
-      value: String(data.get('quantity')).replace(',', '.'), unitId: line.unit,
-    }, reason: String(data.get('reason')) })
+    const result = await post('reconcile_count', {
+      lineId: line.id, finalQuantity: { value: observation.value.trim().replace(',', '.'), unitId: line.unit },
+      basisRevision: observation.basisRevision, observedAt: observation.observedAt,
+      preparedOn: data.get('made'), useBy: data.get('expiry'), reason: data.get('reason'),
+    })
     if (result) reload()
   }
+  const datesRequired = line.requiresDates && Number(observation.value.replace(',', '.')) > 0
   return <form onSubmit={submit} className="inline-form">
-    <label>Đếm lại ({unitLabel(line.unit)})<input name="quantity" inputMode="decimal" required /></label>
+    <label>Đếm lại ({unitLabel(line.unit)})<input name="quantity" inputMode="decimal" required value={observation.value}
+      onChange={event => setObservation({
+        value: event.target.value, basisRevision: line.stockRevision, observedAt: new Date().toISOString(),
+      })} /></label>
+    {datesRequired && <>
+      <label>Ngày làm trên tem<input name="made" type="date" required /></label>
+      <label>Hạn dùng trên tem<input name="expiry" type="date" required /></label>
+    </>}
     <label>Lý do<input name="reason" required maxLength={300} /></label>
-    <button disabled={busy}>Lưu đối chiếu</button>
-    {error && <p className="error" role="alert">{error}</p>}
+    <button disabled={busy || !observation.observedAt}>Lưu đối chiếu</button>
+    {error && <><p className="error" role="alert">{error}</p>
+      <button className="secondary" type="button" onClick={() => {
+        setObservation({ value: '', basisRevision: line.stockRevision, observedAt: '' })
+        reload()
+      }}>Tải lại số tồn</button></>}
   </form>
 }
 
@@ -150,7 +168,8 @@ export default function CountPage({ actor, inventory, store, refresh }: {
         <small>{report.posted} dòng đã ghi · {report.uncounted} chưa đếm · {localTime(report.submittedAt, store.timezone)}</small>
         {report.review.map(line => <div key={line.id} className="stack">
           <p>{line.item} · {line.reason}</p>
-          {actor.role === 'manager' && line.stockId && <Recount line={line} reload={() => { history.reload(); refresh() }} />}
+          {actor.role === 'manager' && line.stockId && <Recount key={line.stockRevision} line={line}
+            reload={() => { history.reload(); refresh() }} />}
         </div>)}
       </article>)}
       {history.value?.find(report => report.storeId === store.id) === undefined && <p className="muted">Chưa có phiếu cho chi nhánh này.</p>}

@@ -7,7 +7,7 @@ import JarLabel from '../prep/JarLabel'
 
 type TripLine = {
   id: string; stockId: string; itemName: string; unit: string; plannedQuantity: string
-  actualQuantity: string | null; sourceQuantity: string; label: Label | null
+  actualQuantity: string | null; sourceQuantity: string; sourceRevision: number; label: Label | null
   destinationLabel: Label | null; destinationArea: string
 }
 type Trip = {
@@ -96,15 +96,19 @@ function CourierForm({ trip, done }: { trip: Trip; done: (review: boolean) => vo
   </form>
 }
 
-function CorrectTrip({ trip, done }: { trip: Trip; done: () => void }) {
+function CorrectTrip({ trip, reload, done }: { trip: Trip; reload: () => void; done: () => void }) {
   const { post, busy, error } = useMutation()
+  const [observations, setObservations] = useState<Record<string, { value: string; basisRevision: number; observedAt: string }>>({})
   const review = trip.state === 'needs_review'
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
     const observedSource = Object.fromEntries(trip.lines.flatMap(line => {
-      const observed = numberInput(values.get(line.stockId))
-      return observed ? [[line.stockId, { value: observed, unitId: line.unit }]] : []
+      const observation = observations[line.stockId]
+      const value = numberInput(observation?.value ?? null)
+      return value ? [[line.stockId, {
+        quantity: { value, unitId: line.unit }, basisRevision: observation.basisRevision, observedAt: observation.observedAt,
+      }]] : []
     }))
     const result = await post(review ? 'resolve_delivery' : 'cancel_trip', {
       tripId: trip.id, observedSource, reason: values.get('reason'),
@@ -113,11 +117,21 @@ function CorrectTrip({ trip, done }: { trip: Trip; done: () => void }) {
   }
   return <details className="panel"><summary>{review ? 'Đối chiếu số thực giao' : 'Hủy chuyến'}</summary>
     <form className="stack" onSubmit={submit}>
-      {review && trip.lines.map(line => <label key={line.id}>{line.itemName} · lượng đã xác minh trước khi giao ({unitLabel(line.unit)})
-        <input name={line.stockId} inputMode="decimal" placeholder={line.sourceQuantity} /></label>)}
+      {review && trip.lines.filter(line => Number(line.actualQuantity) > 0).map(line =>
+        <label key={line.id}>{line.itemName} · lượng còn ở Norcross cộng lượng đã giao ({unitLabel(line.unit)})
+          <input inputMode="decimal" placeholder={line.sourceQuantity} value={observations[line.stockId]?.value ?? ''}
+            onChange={event => {
+              const observation = { value: event.target.value, basisRevision: line.sourceRevision, observedAt: new Date().toISOString() }
+              setObservations(previous => ({ ...previous, [line.stockId]: observation }))
+            }} />
+        </label>)}
       <label>Lý do<input name="reason" maxLength={300} required /></label>
       <button disabled={busy}>{review ? 'Chốt sau đối chiếu' : 'Xác nhận hủy'}</button>
       {error && <p className="error" role="alert">{error}</p>}
+      {error && review && <button className="secondary" type="button" onClick={() => {
+        setObservations({})
+        reload()
+      }}>Tải lại số tồn</button>}
     </form>
   </details>
 }
@@ -149,7 +163,8 @@ export default function TransferPage({ context, inventory, refresh }: {
       {trip.resolution && <small>{trip.resolution}</small>}
       {trip.state === 'open' && trip.courierId === context.actor.id &&
         <CourierForm trip={trip} done={review => update(review ? 'Đã ghi thực giao. Quản lý cần đối chiếu.' : 'Đã lưu giao hàng.')} />}
-      {manager && ['open','needs_review'].includes(trip.state) && <CorrectTrip trip={trip} done={() => update('Đã cập nhật phiếu giao.')} />}
+      {manager && ['open','needs_review'].includes(trip.state) && <CorrectTrip trip={trip} reload={trips.reload}
+        done={() => update('Đã cập nhật phiếu giao.')} />}
     </article>)}
     {label && <JarLabel label={label} close={() => setLabel(null)} />}
   </>

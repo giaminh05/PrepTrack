@@ -34,8 +34,8 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
     setPushBusy(true)
     setPushError('')
     try {
-      if (enable) await enableDevicePush()
-      else await disableDevicePush()
+      if (enable) await enableDevicePush(actor.id)
+      else await disableDevicePush(actor.id)
       setNotice(enable ? 'Đã bật thông báo cho thiết bị.' : 'Đã tắt thông báo cho thiết bị.')
     } catch (failure) {
       setPushError(failure instanceof Error ? failure.message : 'Chưa cập nhật được thông báo.')
