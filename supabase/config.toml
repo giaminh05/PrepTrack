@@ -1,0 +1,20 @@
+project_id = "preptrack"
+
+[api]
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://localhost:5173"
+enable_signup = false
+
+[functions.inventory]
+verify_jwt = false
+
+[functions.push-worker]
+verify_jwt = false
