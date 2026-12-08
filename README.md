@@ -22,4 +22,4 @@ Start with [project status](docs/PROJECT_STATUS.md), [contributing](CONTRIBUTING
 | [Known issues](docs/KNOWN_ISSUES.md) | Blockers and manual follow-up |
 | [Security](SECURITY.md) | Reporting and security principles |
 
-The current implementation plan and pilot verification items are linked in [project status](docs/PROJECT_STATUS.md).
+Run the [developer checks and local setup](docs/PILOT_RUNBOOK.md). The [project status](docs/PROJECT_STATUS.md) tracks live pilot verification.

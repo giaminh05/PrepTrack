@@ -42,7 +42,9 @@ export async function installFixture(page: Page, handler?: Handler) {
     const response = special ?? (command.action === 'read_context'
       ? { actor: person, staff: [person] }
       : command.action === 'read_inventory' ? fixtureInventory : [])
-    await route.fulfill({ json: { status: 'committed', value: response } })
+    const actual = response && typeof response === 'object' && 'apiResult' in response
+      ? response.apiResult : { status: 'committed', value: response }
+    await route.fulfill({ json: actual })
   })
 }
 

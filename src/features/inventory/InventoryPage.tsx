@@ -33,9 +33,17 @@ export default function InventoryPage({ inventory, refresh }: { inventory: Inven
           const allRows = inventory.stock.filter(row => row.itemId === item.id && (storeId === 'combined' || row.storeId === storeId))
           const usable = sumQuantities(allRows.map(row => row.usable))
           const seen = allRows.length > 0
+          const low = inventory.lowFlags?.some(flag => flag.itemId === item.id && flag.scope === storeId)
+          const physical = sumQuantities(allRows.map(row => row.quantity))
+          const storeCoverage = new Set(allRows.map(row => row.storeId)).size
           return <div key={item.id} className="item-row">
             <div><strong>{item.name}</strong>{scope && <small>{localTime(allRows.flatMap(row => row.countedAt ? [row.countedAt] : []).sort().at(-1) ?? null, scope.timezone)}</small>}</div>
-            <div className="amount">{seen ? quantityLabel(usable, item.unit) : 'Chưa ghi nhận'}</div>
+            <div className="amount">
+              {seen ? quantityLabel(usable, item.unit) : 'Chưa ghi nhận'}
+              {low && <small className="status status-warn">Sắp hết</small>}
+              {seen && physical !== usable && <small>Thực có {quantityLabel(physical,item.unit)}</small>}
+              {seen && storeId === 'combined' && storeCoverage < inventory.stores.length && <small>Thiếu số một chi nhánh</small>}
+            </div>
           </div>
         })}
       </section>)}

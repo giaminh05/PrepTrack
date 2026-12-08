@@ -30,5 +30,5 @@ export type StockRow = {
   countedAt: string | null
   label: JarLabel | null
 }
-export type Inventory = { items: Item[]; stores: Store[]; areas: Area[]; stock: StockRow[] }
+export type Inventory = { items: Item[]; stores: Store[]; areas: Area[]; stock: StockRow[]; lowFlags?: { itemId: string; scope: string }[] }
 export type ApiResult<T> = { status: 'committed' | 'needs_review'; value: T }

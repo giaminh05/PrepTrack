@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+import { installFixture, login } from './fixture'
+
+test('a saved jar opens a correctly sized single-label preview', async ({ page }) => {
+  await installFixture(page, command => command.action === 'finish_prep' ? { jars: [{
+    id: 'jar-fixture', itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea', makerName: 'Hà mẫu',
+    quantity: { value: '3', unitId: 'L' }, preparedOn: '2026-11-25', useBy: '2026-12-02', jarRef: 'H101', needsReview: false,
+  }] } : undefined)
+  await login(page)
+  await page.getByRole('link', { name: 'Làm mẻ' }).click()
+  await page.getByLabel('Ngày làm', { exact: true }).fill('2026-11-25')
+  await page.getByLabel('Hũ 1 số lượng').fill('3')
+  await page.getByRole('button', { name: 'Lưu mẻ' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Xem tem' })
+  await expect(dialog).toContainText('Classic Milk Tea')
+  await expect(dialog).toContainText('Hà mẫu')
+  await expect(dialog).toContainText('3 L')
+  await expect(dialog).toContainText('12/02/2026')
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
+  const media = /\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/.exec(pdf)
+  expect(media).not.toBeNull()
+  expect(Number(media?.[1])).toBeCloseTo(162, 0)
+  expect(Number(media?.[2])).toBeCloseTo(90, 0)
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+})

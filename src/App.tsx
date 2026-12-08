@@ -6,6 +6,11 @@ import { activeView, views } from './navigation'
 import { registerWorker } from './registerWorker'
 import { authClient } from './auth/session'
 import { invoke } from './data/api'
+import AlertsPage from './features/alerts/AlertsPage'
+import { disableDevicePush } from './features/alerts/pushSubscriptions'
+import TransferPage from './features/transfer/TransferPage'
+import PrepPage from './features/prep/PrepPage'
+import CountPage from './features/count/CountPage'
 import InventoryPage from './features/inventory/InventoryPage'
 
 function Login() {
@@ -85,7 +90,8 @@ export default function App() {
         {currentId ? <div className="account">
           {activeData && <span>{activeData.context.actor.name}</span>}
           <button className="subtle" onClick={() => {
-            void authClient?.auth.signOut({ scope: 'local' }).then(({ error: failure }) => {
+            void disableDevicePush().catch(() => undefined).then(() => authClient?.auth.signOut({ scope: 'local' })).then(result => {
+              const failure = result?.error
               if (failure) setError('Chưa đăng xuất được. Hãy thử lại.')
               else { setData(null); setSelected(null); setError('') }
             })
@@ -113,7 +119,10 @@ export default function App() {
             {allowedStores.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
           </select></label>}
           {view === 'inventory' ? <InventoryPage inventory={activeData.inventory} refresh={refresh} />
-            : <h1>{views.find(item => item.id === view)?.label}</h1>}
+            : view === 'count' && store ? <CountPage key={currentId + ':' + store.id + ':' + store.today} actor={activeData.context.actor} store={store} inventory={activeData.inventory} refresh={refresh} />
+            : view === 'prep' && store ? <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store} inventory={activeData.inventory} refresh={refresh} />
+            : view === 'transfer' ? <TransferPage key={currentId} context={activeData.context} inventory={activeData.inventory} refresh={refresh} />
+            : <AlertsPage key={currentId} actor={activeData.context.actor} inventory={activeData.inventory} />}
         </>}
       </main>
     </div>

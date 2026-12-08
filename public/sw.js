@@ -26,3 +26,24 @@ worker.addEventListener('fetch', event => {
     )))
   }
 })
+
+worker.addEventListener('push', event => {
+  if (!event.data) return
+  let payload
+  try { payload = event.data.json() } catch { return }
+  if (typeof payload.title !== 'string' || typeof payload.body !== 'string' || typeof payload.tag !== 'string') return
+  event.waitUntil(worker.registration.showNotification(payload.title, {
+    body: payload.body, tag: payload.tag, icon: '/icon-192.png',
+  }))
+})
+
+worker.addEventListener('notificationclick', event => {
+  event.notification.close()
+  event.waitUntil((async () => {
+    const path = new URL('/?view=alerts', worker.location.origin).href
+    const windows = await worker.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const app = windows.find(client => client.url === path)
+    if (app) await app.focus()
+    else await worker.clients.openWindow(path)
+  })())
+})

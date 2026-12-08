@@ -340,7 +340,7 @@ begin
         'staff', (select coalesce(jsonb_agg(jsonb_build_object('id',m.id,'name',m.display_name,'stores',m.stores) order by m.display_name),'[]')
           from prep.members m where m.active and actor.role='manager')));
     when 'read_inventory' then
-      return jsonb_build_object('status','committed','value',prep.read_inventory());
+      return jsonb_build_object('status','committed','value',prep.read_inventory() || jsonb_build_object('lowFlags',prep.visible_low_flags()));
     when 'read_counts' then
       return jsonb_build_object('status','committed','value',prep.read_counts(actor));
     when 'read_prep' then

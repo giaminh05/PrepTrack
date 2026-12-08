@@ -2,9 +2,10 @@
 
 | Item | State | Impact / next action |
 | --- | --- | --- |
-| Phase 3 readiness | REQUIRES USER APPROVAL | Review the [versioned implementation plan](superpowers/plans/2026-12-08-preptrack-mvp.md) before foundation work |
+| Hosted pilot availability | PLANNED | Apply the reviewed design and [runbook](PILOT_RUNBOOK.md) after target account and owner release authorization |
 | Main protection | COMPLETED AND VERIFIED | Owner created active ruleset 28687317; effective main rules and protected=true verified. PR/check/thread/force-push/deletion gates active; no bypass actors. Human approval remains procedural (required review count 0). |
 | Actions settings inaccessible | BLOCKED | Owner inspects enablement, allowed actions, default token and fork approval policy; actual run results in VALIDATION.md |
+| Actual hosted Supabase gateway | PLANNED | The CLI needs a writable home configuration. PostgreSQL tests and independently typed Edge handlers are available in Cloud. Verify real Supabase Auth and Functions in an approved pilot environment. |
 | Actual Chowbus label printing | PLANNED | Owner photo establishes thermal, USB + Ethernet, ZPL and individually cut labels. Verify manufacturer/model, DPI, roll dimensions and print from the installed Android PWA |
 | Free hosting and recovery | PLANNED | Confirm project creation permission, hosted entitlement, approved private export destination and restore readback |
 | Independent review / final CI | See VALIDATION.md | Must use exact final head and resolve material findings before owner merge |
