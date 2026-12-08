@@ -1,13 +1,13 @@
 # Architecture
 
-Status: PLANNED. No application architecture, programming language, framework, database, authentication provider or external service has been selected. Python is used only for repository maintenance. The previous project's beta dependencies are not endorsements.
+Status: The owner approved [option B and a USD 0 monthly application services target](superpowers/specs/2026-12-08-preptrack-free-first-design.md) on 2026-12-08. The proposed versioned stack and checks are in the [implementation plan](superpowers/plans/2026-12-08-preptrack-mvp.md). Python supports the existing repository maintenance checks.
 
 ## Confirmed constraints
 
 - Cloud-first development with a fresh-workspace recovery path.
 - Mobile-first PWA; Android Chrome and iOS Safari compatibility require explicit verification.
-- Sites is the preferred host, subject to [feasibility assessment](SITES_FEASIBILITY.md).
-- GitHub is the proposed authoritative code repository; releases must map reviewed GitHub source to exact hosting source, artifact and version.
+- Option B uses a separately hosted static PWA and managed data services. The [Sites feasibility assessment](SITES_FEASIBILITY.md) records the alternate evaluated in Phase 0.
+- GitHub is the authoritative source. Map reviewed GitHub source to the exact build artifact and deployed version.
 - No business functionality, infrastructure or production deployment during Phase 0.
 
 ## Selection process

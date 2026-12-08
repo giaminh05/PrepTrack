@@ -1,30 +1,19 @@
 # Project status
 
-Last updated: 2026-12-04 (Asia/Bangkok).
+Last updated: 2026-12-08 (Asia/Bangkok).
 
 ## Current phase
 
-Owner merged PR #2 (ci/negative-validation) into main at e4dd899d59b4b5548a9341117fa59e6951923d25. That branch had its intentional failure restored before merge, but contains only the initial foundation; the later review fixes and full handoff remain in PR #1. PR #1 has been synchronized with this main and must still be reviewed/merged to finish integration. See VALIDATION.md.
+The owner merged engineering foundation [PR #1](https://github.com/giaminh05/PrepTrack/pull/1) into main at `7edc0c17150be6bc1a9e9c1de91e94252d3acf3e`. [Repository quality CI](https://github.com/giaminh05/PrepTrack/actions/runs/47184937644) succeeded at that commit. See [historical validation](VALIDATION.md).
 
-Phase 0: technology-independent engineering foundation. Branch: `chore/project-foundation`, based on initial main commit `bd37477311495b3bb54c63fe3e393dc144cbd3b5`. Commit/PR/run identities are maintained in [validation evidence](VALIDATION.md) to avoid duplication and self-referential commit hashes.
+The owner approved the two-store MVP workflow, a standalone PWA and managed backend under option B, and a USD 0 monthly application services target. The [approved architecture](superpowers/specs/2026-12-08-preptrack-free-first-design.md) defines PT-01 through PT-08 and their acceptance examples. The [versioned implementation plan](superpowers/plans/2026-12-08-preptrack-mvp.md) is prepared for owner review before application foundation work.
 
-## Delivered scope
+## Verification status
 
-Governance documents, agent continuity instructions, PR conventions, repository validator and behavioral tests, least-privilege SHA-pinned Actions workflow, weekly Actions Dependabot configuration, requirements/architecture approval process, adaptive security/testing/release strategy and evidence-based Sites assessment.
-
-Local 18-test suite and repository validation pass. Initial hosted push/PR CI, deliberate negative CI and recovery are verified. Independent review findings were fixed with regression checks. Exact current-head CI is linked from VALIDATION.md; verify it before merge. Dependabot is configured but its scheduled operation is not verified before default-branch activation. Repository visibility is now verified public. COMPLETED AND VERIFIED: owner-created active ruleset Protect main (28687317) applies to the default branch main; branch API reports protected=true. It enforces PRs, resolved review threads, current-branch CI repository-quality, and blocks deletion/force pushes, with no bypass actors. Required approving review count is zero; owner authorization remains procedural. No application stack, dependencies, database, business features, Site or deployment has been created. No production credentials or paid services were introduced.
-
-## Decisions and gates
-
-Accepted Phase 0 constraints and implemented maintenance-tool choices are in DECISION_LOG.md. Application architecture has no approval. GitHub authoritative source with manual Sites source mapping is proposed and untested.
-
-- REQUIRES USER APPROVAL: merge this Phase 0 PR after review and passing CI.
-- BLOCKED: business requirements; Actions settings permissions; verified pricing and platform recovery/preview capabilities.
-- PLANNED: requirements discovery, architecture alternatives and owner approval before application foundation.
-- NOT APPLICABLE: application build/unit/database/E2E/deployment smoke testing, because no application exists.
+- The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI, the Android print path and physical results at the store.
+- A read-only Supabase check returned one Free organization and one visible active project. Confirm creation rights and the intended Free project slot before provisioning. Plan private backup custody and an isolated restore trial before pilot release.
+- Phase 0 primary branch protections remain documented in [development workflow](DEVELOPMENT_WORKFLOW.md). Current deliverables are the architecture and implementation plan. Follow [known verification items](KNOWN_ISSUES.md) and the implementation test gates as evidence arrives.
 
 ## Resume checklist
 
-Read AGENTS.md and linked docs, inspect git status and latest remote PR head, rerun CONTRIBUTING.md checks and verify current CI. Preserve unrelated work. Do not repeat completed work or start application scaffolding. See KNOWN_ISSUES.md for blockers.
-
-Stop after this foundation PR. Next action is owner review and provision of actual business requirements; follow the gated roadmap thereafter.
+Read the linked requirement, architecture and plan before changing files. Inspect git status and the latest main revision. Verify the selected package versions, exact lockfile and CI when introducing the application foundation. Use synthetic local fixtures and obtain owner authorization before merge or release.

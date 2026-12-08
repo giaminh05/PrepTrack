@@ -1,6 +1,6 @@
 # Deployment and release workflow
 
-Status: PLANNED. No Site, infrastructure, automatic deployment or application exists. Publishing and merge are not authorized by Phase 0. Sites remains preferred subject to approved architecture and a later controlled feasibility test.
+Status: The owner-approved deployment direction is a separate static PWA and managed backend under [option B](superpowers/specs/2026-12-08-preptrack-free-first-design.md). Follow [the implementation plan](superpowers/plans/2026-12-08-preptrack-mvp.md) for artifact verification, isolated pilot checks and owner release approval. The Sites-specific procedure below records the evaluated Phase 0 alternative.
 
 ## Authoritative source and drift prevention
 

@@ -4,9 +4,9 @@
 
 Read README.md, docs/PROJECT_STATUS.md, docs/KNOWN_ISSUES.md and the documents relevant to the task before editing. Read docs/PRODUCT_REQUIREMENTS.md, docs/ARCHITECTURE.md and docs/DECISION_LOG.md to identify approved scope, architecture and milestone. Inspect existing implementation and git status; preserve unrelated edits and validated behavior. Repository records take precedence over assumptions from chat history. Communicate with the owner in Vietnamese; use professional English in repository artifacts.
 
-## Phase 0 boundary
+## Product and release approvals
 
-Business requirements are not yet supplied. Do not infer features from the name. No application scaffolding, final stack, production database, paid services, new external infrastructure or publishing is authorized. The previous project's stack is reference only. Present architecture and major technology decisions for owner approval before application foundation implementation.
+Follow the approved requirements and architecture linked in docs/PROJECT_STATUS.md. Present major stack decisions and the implementation plan for owner review before application foundation work. The approved cost target is USD 0 per month for application services. Get separate owner approval for spend, production resources, merge and release. Use synthetic data during development.
 
 ## Every material change
 

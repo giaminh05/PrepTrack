@@ -1,6 +1,6 @@
 # PrepTrack
 
-PrepTrack is a new project intended to become a cloud-first, mobile-first Progressive Web Application. Business requirements and application architecture are pending. Phase 0 establishes engineering governance and repository checks only.
+PrepTrack is a cloud-first, mobile-first PWA project for daily inventory counts, prep and labeling, and branch deliveries between Norcross and Duluth. Phase 0 established engineering governance. The owner approved architecture B with a free-first cost target.
 
 Start with [project status](docs/PROJECT_STATUS.md), [contributing](CONTRIBUTING.md) and [agent instructions](AGENTS.md). Run the dependency-free repository checks using the commands in CONTRIBUTING.md.
 
@@ -22,4 +22,4 @@ Start with [project status](docs/PROJECT_STATUS.md), [contributing](CONTRIBUTING
 | [Known issues](docs/KNOWN_ISSUES.md) | Blockers and manual follow-up |
 | [Security](SECURITY.md) | Reporting and security principles |
 
-No application has been built or deployed. No application dependency manifest or database exists.
+The current implementation plan and pilot verification items are linked in [project status](docs/PROJECT_STATUS.md).

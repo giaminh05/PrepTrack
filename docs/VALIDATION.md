@@ -63,3 +63,9 @@ COMPLETED AND VERIFIED via GET rulesets, GET rulesets/28687317, GET rules/branch
 ## Owner merged the validation branch
 
 GitHub reports PR #2, head ci/negative-validation, merged by the owner into main at `e4dd899d59b4b5548a9341117fa59e6951923d25`; main CI [47184338007](https://github.com/giaminh05/PrepTrack/actions/runs/47184338007) succeeded. PR #1 remained OPEN. The validation branch's broken-link change had already been restored, so its merge does not introduce the intentional broken link. However, it contains the initial validator with 11 tests, not the later independently identified fixes and 18-test suite. PR #1 remains the required forward integration; no revert or agent merge to main was performed. The agent merged origin/main into the foundation branch, verified 18 tests and repository validation locally, and pushed the synchronization. Final checks must pass for the latest PR #1 head before owner merge.
+
+## Phase 0 integration and implementation plan evidence
+
+The owner merged [PR #1](https://github.com/giaminh05/PrepTrack/pull/1) at `7edc0c17150be6bc1a9e9c1de91e94252d3acf3e`. [PR CI](https://github.com/giaminh05/PrepTrack/actions/runs/47184587611) and [the merge push run](https://github.com/giaminh05/PrepTrack/actions/runs/47184937644) succeeded.
+
+On 2026-12-08 the owner approved the architecture direction and Free budget. In an isolated scratch directory, `npm install --package-lock-only --ignore-scripts` resolved the planned dependency versions on Node 24.22.3 and npm 11.19.1. `npm audit --package-lock-only --json` initially reported four moderate advisories in the Workbox candidate. The native-service-worker candidate resolved and its audit reported zero findings. These checks cover package metadata and a resolved candidate lock. Application build, Edge loading, migrations and actual device operation are planned verification.

@@ -1,6 +1,6 @@
 # Product requirements
 
-Status: PLANNED. Business requirements have not been supplied; no product functionality, user roles, data entities or business invariants are approved. The name PrepTrack supplies no requirements.
+Status: Owner approved the MVP workflows. See [PT-01 through PT-08 and acceptance examples](superpowers/specs/2026-12-08-preptrack-free-first-design.md#business-scope-and-acceptance).
 
 ## Discovery and approval process
 
