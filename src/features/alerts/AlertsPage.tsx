@@ -6,6 +6,7 @@ import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import { disableDevicePush, enableDevicePush } from './pushSubscriptions'
+import Icon from '../../components/Icon'
 
 type Rule = { itemId: string; itemName: string; scope: string; amount: string; unit: string }
 type Event = { id: string; itemName: string; scope: string; quantity: string; unit: string; openedAt: string; closedAt: string | null }
@@ -23,6 +24,8 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
   const [pushBusy, setPushBusy] = useState(false)
   const [pushError, setPushError] = useState<MessageKey | ''>('')
   const { post, busy, error } = useMutation()
+  const active = (data.value?.alerts ?? []).filter(alert => !alert.closedAt)
+  const archived = (data.value?.alerts ?? []).filter(alert => alert.closedAt)
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -45,11 +48,30 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
     } finally { setPushBusy(false) }
   }
 
+  function alertCard(alert: Event) {
+    return <article className="panel" key={alert.id}>
+      <div className="item-title">
+        <div><strong>{alert.itemName}</strong><br /><small>{scopeName(alert.scope)}</small></div>
+        <span className={'status' + (alert.closedAt ? '' : ' status-warn')}>
+          <Icon name={alert.closedAt ? 'check' : 'warning'} />{t(alert.closedAt ? 'recovered' : 'low')}
+        </span>
+      </div>
+      <small>{t('atAlert', { amount: amount(alert.quantity, alert.unit) })} · {time(alert.openedAt)}</small>
+    </article>
+  }
+
   return <>
     <h1>{t('alerts')}</h1>
     {notice && <p className="notice" role="status">{t(notice)}</p>}
     {data.error && <p className="error" role="alert">{data.error}</p>}
-    <section className="panel">
+    <section className="alerts-list">
+      <h2>{t('replenish')}</h2>
+      {data.value && active.length === 0 && <p className="panel empty-state">{t('noLowStock')}</p>}
+      {active.map(alertCard)}
+    </section>
+    <details className="panel settings-panel" open={data.value?.rules.length === 0}>
+      <summary><Icon name="alerts" />{t('alertSettings')}<Icon name="chevron" className="icon summary-tail" /></summary>
+      <section className="stack">
       <h2>{t('phoneNotifications')}</h2>
       <div className="button-row">
         <button disabled={pushBusy} onClick={() => void managePush(true)}>{t('enablePush')}</button>
@@ -57,7 +79,7 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
       </div>
       {pushError && <p className="error" role="alert">{t(pushError)}</p>}
     </section>
-    <form className="panel" onSubmit={save}>
+    <form className="stack" onSubmit={save}>
       <h2>{t('threshold')}</h2>
       <label>{t('item')}<select value={itemId} onChange={event => setItemId(event.target.value)}>
         {inventory.items.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
@@ -73,14 +95,7 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
       <button disabled={busy || !item}>{t('saveThreshold')}</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
-    <section className="stack"><h2>{t('replenish')}</h2>
-      {data.value?.alerts.length === 0 && <p className="muted">{t('noLowStock')}</p>}
-      {data.value?.alerts.map(alert => <article className="panel" key={alert.id}>
-        <div className="item-title"><strong>{alert.itemName} · {scopeName(alert.scope)}</strong>
-          <span className={'status' + (alert.closedAt ? '' : ' status-warn')}>{t(alert.closedAt ? 'recovered' : 'low')}</span></div>
-        <small>{t('atAlert', { amount: amount(alert.quantity, alert.unit) })} · {time(alert.openedAt)}</small>
-      </article>)}
-    </section>
+    </details>
     <section className="stack"><h2>{t('jarActions')}</h2>
       {data.value?.issues.length === 0 && <p className="muted">{t('noJarActions')}</p>}
       {data.value?.issues.map(issue => <article className="panel" key={issue.id}>
@@ -91,6 +106,7 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
         <p>{record(issue.reason)}</p>
       </article>)}
     </section>
+    {archived.length > 0 && <section className="alerts-list"><h2>{t('restoredAlerts')}</h2>{archived.map(alertCard)}</section>}
   </>
 }
 export default function AlertsPage({ actor, inventory }: { actor: Actor; inventory: Inventory }) {

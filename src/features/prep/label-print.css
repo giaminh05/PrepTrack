@@ -1,6 +1,8 @@
 #print-output { display: none; }
-.dialog-backdrop { position: fixed; z-index: 4; inset: 0; background: #142820a0; display: grid; align-items: center; justify-items: center; padding: 1rem; }
-.dialog-panel { width: min(100%, 24rem); }
+.dialog-panel { width: min(calc(100% - 1.5rem), 27rem); max-height: calc(100% - 1.5rem); padding: 0; border: 1px solid var(--border); border-radius: var(--radius); color: var(--ink); background: var(--surface); }
+.dialog-panel::backdrop { background: #0b1c15a6; }
+.dialog-inner { display: grid; gap: .75rem; padding: 1rem; }
+.label-pagination { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
 .jar-label { color: #111; background: white; padding: .55rem; border: 1px solid #333; display: grid; gap: .2rem; font-family: Arial, sans-serif; line-height: 1.12; overflow-wrap: anywhere; }
 .label-meta, .label-dates { display: flex; justify-content: space-between; gap: .35em; }
 .label-item { font-size: 1.15em; }

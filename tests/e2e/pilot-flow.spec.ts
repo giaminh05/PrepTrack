@@ -51,7 +51,8 @@ test('the browser records prep, delivery and stock in the same PostgreSQL databa
     await page.getByLabel('Phạm vi').selectOption('duluth')
     await page.getByLabel('Ngưỡng sắp hết').fill('1')
     await page.getByRole('button', { name: 'Lưu ngưỡng' }).click()
-    await expect(page.getByText('Classic Milk Tea · Duluth')).toBeVisible()
+    const duluthAlert = page.getByRole('article').filter({ hasText: 'Classic Milk Tea' }).filter({ hasText: 'Duluth' })
+    await expect(duluthAlert).toContainText('Sắp hết')
 
     await page.getByRole('link', { name: 'Làm mẻ' }).click()
     await page.getByLabel('Chi nhánh thao tác').selectOption('norcross')
@@ -69,7 +70,7 @@ test('the browser records prep, delivery and stock in the same PostgreSQL databa
 
     await page.getByRole('link', { name: 'Tồn kho' }).click()
     await page.getByRole('button', { name: 'Xem tồn Duluth' }).click()
-    await page.getByRole('textbox', { name: 'Tìm món' }).fill('Classic Milk Tea')
+    await page.getByRole('searchbox', { name: 'Tìm món' }).fill('Classic Milk Tea')
     await expect(page.getByText('4 L', { exact: true })).toBeVisible()
     expect(db("select trim_scale(sum(quantity)) from prep.stock where store_id='duluth' and item_id='classic-milk-tea'")).toBe('4')
 

@@ -8,6 +8,12 @@ The owner requested English and Vietnamese on December 9, 2026. Staff can switch
 
 Norcross and Duluth use `America/New_York` for business dates and timestamps. A label's printed use-by date is inclusive through midnight in Georgia, with daylight saving handled by the timezone. Changing a phone's language or timezone preserves the business date and audit timestamps. A count started before midnight retains its original date and entered values. A new count uses the new business date.
 
+## PT-10. Phone workflows
+
+The owner requested an easier phone interface on December 9, 2026. Staff can filter inventory by store, item name, and low stock, then start a count at the selected store. Counting starts with one item category open. The form shows progress, supports filtering to uncounted entries, and accepts an explicit zero. It retains entries when filters, language, or pages change. Invalid entries are revealed and focused before the form is sent.
+
+When staff save a batch, the print preview lets them move through each saved jar. Each print action uses the selected jar's quantity, preparer, preparation date, and use-by date on one label. The delivery screen surfaces active trips ahead of history and shows the recorded amount when the courier finishes a trip.
+
 ## Discovery and approval process
 
 1. Capture owner goals, intended users, success measures, constraints and operational context. Assign requirement IDs and record source, confidence and open questions.

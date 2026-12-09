@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import type { Inventory, JarLabel as Label, StockRow, Store, UserContext } from '../../../supabase/functions/_shared/contracts'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
+import Icon from '../../components/Icon'
+import { appRoute } from '../../navigation'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import JarLabel from './JarLabel'
 import { useJarChange, type JarChange } from './useJarChange'
@@ -26,7 +28,7 @@ function Assignment({ context, inventory, done }: { context: UserContext; invent
     if (result) { handle.reset(); done() }
   }
   return <details className="panel">
-    <summary>{t('assignPrep')}</summary>
+    <summary><Icon name="plus" />{t('assignPrep')}<Icon name="chevron" className="icon summary-tail" /></summary>
     <form className="stack" onSubmit={submit}>
       <label>{t('prepItem')}<select value={selected} onChange={event => setSelected(event.target.value)}>
         {items.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
@@ -62,7 +64,7 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
     })
     if (result) { form.reset(); setJobId(''); setRows(1); done(result.value.jars) }
   }
-  return <form className="panel" onSubmit={submit}>
+  return <form className="panel batch-form" onSubmit={submit}>
     <h2>{t('newBatch')}</h2>
     {jobs.length > 0 && <label>{t('assignedWork')}<select value={jobId} onChange={event => setJobId(event.target.value)}>
       {manager && <option value="">{t('selfPrep')}</option>}
@@ -72,13 +74,20 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
     <div className="form-grid"><label>{t('preparedOn')}<input name="day" type="date" defaultValue={store.today} max={store.today} required /></label>
       <label>{t('place')}<select name="area" defaultValue={store.id + '-back'}>
         {areas.map(area => <option key={area.id} value={area.id}>{areaName(area.name)}</option>)}</select></label></div>
-    {Array.from({ length: rows }, (_, i) => <div className="form-grid" key={i}>
-      <label>{t('jarQuantity', { number: i + 1 })}<input name={'amount' + i} inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,9})?" required /></label>
-      <label>{t('jarUnit', { number: i + 1 })}<select key={chosen.id} name={'unit' + i} defaultValue={chosen.unit}>
-        {chosen.units.map(unitId => <option key={unitId} value={unitId}>{unit(unitId)}</option>)}</select></label>
-    </div>)}
+    {Array.from({ length: rows }, (_, i) => <fieldset className="jar-input" key={i}>
+      <legend>{t('jarNumber', { number: i + 1 })}</legend>
+      <div className="form-grid">
+        <label>{t('quantity')}<input name={'amount' + i} aria-label={t('jarQuantity', { number: i + 1 })}
+          inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,9})?" required /></label>
+        <label>{t('unit')}<select aria-label={t('jarUnit', { number: i + 1 })} key={chosen.id}
+          name={'unit' + i} defaultValue={chosen.unit}>
+          {chosen.units.map(unitId => <option key={unitId} value={unitId}>{unit(unitId)}</option>)}</select></label>
+      </div>
+    </fieldset>)}
     <div className="button-row">
-      <button type="button" className="secondary" disabled={rows >= 60 || busy} onClick={() => setRows(rows + 1)}>{t('addJar')}</button>
+      <button type="button" className="secondary" disabled={rows >= 60 || busy} onClick={() => setRows(rows + 1)}>
+        <Icon name="plus" />{t('addJar')}
+      </button>
       {rows > 1 && <button type="button" className="secondary" disabled={busy} onClick={() => setRows(rows - 1)}>{t('removeLast')}</button>}
       <button disabled={busy}>{t('saveBatch')}</button>
     </div>
@@ -136,13 +145,14 @@ export default function PrepPage({ context, inventory, store, refresh }: {
 }) {
   const { t, date, amount } = useLocale()
   const jobs = useQuery<Job[]>('read_prep', context.actor.id)
-  const [label, setLabel] = useState<Label | null>(null)
+  const [preview, setPreview] = useState<{ jars: Label[]; index: number }>()
   const [message, setMessage] = useState<MessageKey | ''>('')
   const manager = context.actor.role === 'manager'
   const jarChange = useJarChange(context.actor.id, store.id, () => { setMessage('jarSaved'); refresh() })
   const pending = jarChange.pending
   const jars = inventory.stock.filter(row => row.storeId === store.id && row.label && Number(row.quantity) > 0)
   const activeJobs = (jobs.value ?? []).filter(job => !job.completedAt)
+  const label = preview?.jars[preview.index]
 
   return <>
     <div className="page-heading"><div><h1>{t('prep')}</h1><p className="muted">{store.name}</p></div></div>
@@ -154,12 +164,23 @@ export default function PrepPage({ context, inventory, store, refresh }: {
     {jarChange.error && <p className="error" role="alert">{jarChange.error}</p>}
     {jobs.error && <p className="error" role="alert">{jobs.error}</p>}
     {store.id === 'norcross' && <>
+      {activeJobs.length > 0 && <section className="panel task-list">
+        <h2>{t('upcomingPrep')}</h2>
+        {activeJobs.map(job => <div className="task-row" key={job.id}>
+          <div><strong>{job.itemName}</strong><small>{job.assignedTo}</small></div>
+          <span className="amount">{t('plannedPrep', { amount: amount(job.plannedQuantity, job.unit) })}</span>
+        </div>)}
+      </section>}
       {manager && <Assignment context={context} inventory={inventory} done={() => { jobs.reload(); setMessage('assigned') }} />}
       <BatchForm key={activeJobs.map(job => job.id).join(':')} manager={manager} jobs={activeJobs} store={store} inventory={inventory}
-        done={labels => { setLabel(labels[0] ?? null); setMessage('batchSaved'); jobs.reload(); refresh() }} />
+        done={jars => { setPreview({ jars, index: 0 }); setMessage('batchSaved'); jobs.reload(); refresh() }} />
     </>}
+    {store.id !== 'norcross' && <div className="notice">
+      <span>{t('prepAtNorcross')}</span>
+      {context.actor.stores.includes('norcross') && <a className="button secondary" href={appRoute('prep', { store: 'norcross' })}>{t('goNorcross')}</a>}
+    </div>}
     <section className="stack"><h2>{t('storeJars', { store: store.name })}</h2>
-      {jars.length === 0 && <p className="muted">{t('noJars')}</p>}
+      {jars.length === 0 && <p className="panel empty-state">{t('noJars')}</p>}
       {jars.map(row => {
         const item = inventory.items.find(value => value.id === row.itemId)
         if (!item || !row.label) return null
@@ -168,12 +189,17 @@ export default function PrepPage({ context, inventory, store, refresh }: {
         return <article className="panel" key={row.id}>
           <div className="item-title"><strong>{tag.itemName} · {tag.jarRef}</strong><span className={'status' + (status !== 'withinDate' ? ' status-warn' : '')}>{t(status)}</span></div>
           <p>{amount(row.quantity, item.unit)} · {t('useBy')} {date(tag.useBy)}</p>
-          <div className="button-row"><button className="secondary" onClick={() => setLabel(tag)}>{t('viewLabel')}</button></div>
+          <div className="button-row"><button className="secondary" onClick={() => setPreview({ jars: [tag], index: 0 })}>
+            <Icon name="print" />{t('viewLabel')}
+          </button></div>
           <JarAction row={row} store={store} unit={item.unit} manager={manager}
             disabled={jarChange.busy || pending !== null} submit={jarChange.submit} />
         </article>
       })}
     </section>
-    {label && <JarLabel label={label} close={() => setLabel(null)} />}
+    {label && preview && <JarLabel label={label} close={() => setPreview(undefined)}
+      sequence={preview.jars.length > 1 ? {
+        index: preview.index, total: preview.jars.length, select: index => setPreview({ ...preview, index }),
+      } : undefined} />}
   </>
 }

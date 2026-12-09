@@ -5,6 +5,7 @@ import { toFixedUnits } from '../../data/values'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
 import { useMutation, useQuery } from '../../data/useWorkflow'
+import Icon from '../../components/Icon'
 import JarLabel from '../prep/JarLabel'
 
 type TripLine = {
@@ -38,7 +39,7 @@ function CreateTrip({ context, inventory, done }: { context: UserContext; invent
     }) })
     if (result) { form.reset(); setRows(1); done() }
   }
-  return <details className="panel"><summary>{t('newTrip')}</summary>
+  return <details className="panel"><summary><Icon name="plus" />{t('newTrip')}<Icon name="chevron" className="icon summary-tail" /></summary>
     {candidates.length ? <form className="stack" onSubmit={submit}>
       <label>{t('courier')}<select name="courier" required>
         {context.staff.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
@@ -91,12 +92,12 @@ function CourierForm({ trip, done }: { trip: Trip; done: (review: boolean) => vo
     })) })
     if (result) done(result.status === 'needs_review')
   }
-  return <form className="stack" onSubmit={submit}>
+  return <form className="stack courier-form" onSubmit={submit}>
     <p className="muted">{t('deliveryHelp')}</p>
     {trip.lines.map(line => <label key={line.id}>{t('actualAmount', { item: line.itemName })} ({unit(line.unit)})
       <input aria-label={t('actualAmount', { item: line.itemName })} name={line.id} inputMode="decimal" defaultValue={line.plannedQuantity} required />
     </label>)}
-    <button disabled={busy}>{t('delivered')}</button>
+    <button disabled={busy}><Icon name="check" />{t('delivered')}</button>
     {error && <p role="alert" className="error">{error}</p>}
   </form>
 }
@@ -121,7 +122,9 @@ function CorrectTrip({ trip, reload, done }: { trip: Trip; reload: () => void; d
     })
     if (result) done()
   }
-  return <details className="panel"><summary>{t(review ? 'reconcileTrip' : 'cancelTrip')}</summary>
+  return <details className="panel trip-options"><summary>{t(review ? 'reconcileTrip' : 'cancelTrip')}
+    <Icon name="chevron" className="icon summary-tail" />
+  </summary>
     <form className="stack" onSubmit={submit}>
       {review && trip.lines.filter(line => Number(line.actualQuantity) > 0).map(line =>
         <label key={line.id}>{t('countSource', { item: line.itemName, unit: unit(line.unit) })}
@@ -150,15 +153,12 @@ export default function TransferPage({ context, inventory, refresh }: {
   const [label, setLabel] = useState<Label | null>(null)
   const [message, setMessage] = useState<MessageKey | ''>('')
   const manager = context.actor.role === 'manager'
+  const active = (trips.value ?? []).filter(trip => trip.state === 'open' || trip.state === 'needs_review')
+  const closed = (trips.value ?? []).filter(trip => trip.state === 'delivered' || trip.state === 'cancelled')
   function update(value: MessageKey) { setMessage(value); trips.reload(); refresh() }
-  return <>
-    <div className="page-heading"><div><h1>{t('transfer')}</h1><p className="muted">Norcross → Duluth</p></div></div>
-    {manager && <CreateTrip context={context} inventory={inventory} done={() => update('tripCreated')} />}
-    {message && <p role="status" className="notice">{t(message)}</p>}
-    {trips.error && <p role="alert" className="error">{trips.error}</p>}
-    {trips.value?.length === 0 && <p className="panel">{t('noTrips')}</p>}
-    {(trips.value ?? []).map(trip => <article className="panel" key={trip.id}>
-      <div className="item-title"><strong>{trip.courierName} · {time(trip.createdAt)}</strong>
+  function tripCard(trip: Trip) {
+    return <article className="panel trip-card" key={trip.id}>
+      <div className="item-title"><div><strong>{trip.courierName}</strong><br /><small>{time(trip.deliveredAt ?? trip.createdAt)}</small></div>
         <span className={'status' + (trip.state === 'needs_review' ? ' status-warn' : '')}>{t(labels[trip.state])}</span></div>
       {trip.lines.map(line => <div className="item-row" key={line.id}>
         <div><strong>{line.itemName}</strong><small>{area(line.destinationArea)} {line.label && '· ' + t('useBy') + ' ' + date(line.label.useBy)}</small></div>
@@ -172,7 +172,23 @@ export default function TransferPage({ context, inventory, refresh }: {
         <CourierForm trip={trip} done={review => update(review ? 'tripNeedsReview' : 'tripSaved')} />}
       {manager && ['open','needs_review'].includes(trip.state) && <CorrectTrip trip={trip} reload={trips.reload}
         done={() => update('tripUpdated')} />}
-    </article>)}
+    </article>
+  }
+  return <>
+    <div className="page-heading"><div><h1>{t('transfer')}</h1>
+      <p className="muted location-pair">Norcross <Icon name="right" /> Duluth</p></div></div>
+    {manager && <CreateTrip context={context} inventory={inventory} done={() => update('tripCreated')} />}
+    {message && <p role="status" className="notice">{t(message)}</p>}
+    {trips.error && <p role="alert" className="error">{trips.error}</p>}
+    <section className="stack">
+      <h2>{t('openTrips')}</h2>
+      {trips.value && active.length === 0 && <p className="panel empty-state">{t('noOpenTrips')}</p>}
+      {active.map(tripCard)}
+    </section>
+    {closed.length > 0 && <details className="panel trip-history" open={active.length === 0 || message === 'tripSaved'}>
+      <summary><Icon name="history" />{t('recentTrips')}<Icon name="chevron" className="icon summary-tail" /></summary>
+      <div className="stack">{closed.map(tripCard)}</div>
+    </details>}
     {label && <JarLabel label={label} close={() => setLabel(null)} />}
   </>
 }

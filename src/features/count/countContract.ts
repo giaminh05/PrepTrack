@@ -6,6 +6,13 @@ export type DraftLine = {
   needsReview: boolean; observedAt: string
 }
 
+export const countQuantityPattern = '[0-9]{1,12}([.,][0-9]{1,9})?'
+const countQuantity = new RegExp('^' + countQuantityPattern + '$')
+
+export function validCountQuantity(value: string) {
+  return countQuantity.test(value.trim())
+}
+
 export function newLine(itemId: string, areaId: string, unitId: string): DraftLine {
   return { key: crypto.randomUUID(), itemId, areaId, unitId, basisRevision: 0,
     quantity: '', preparedOn: '', useBy: '', needsReview: false, observedAt: new Date().toISOString() }

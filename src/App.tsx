@@ -1,20 +1,28 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Inventory, UserContext } from '../supabase/functions/_shared/contracts'
-import { activeView, views } from './navigation'
+import { activeView, appRoute, views } from './navigation'
 import { registerWorker } from './registerWorker'
 import { authClient } from './auth/session'
 import { errorKey, invoke, RequestError } from './data/api'
 import { georgiaDay } from './data/values'
 import { useLocale } from './locale'
 import type { MessageKey } from './messages'
-import AlertsPage from './features/alerts/AlertsPage'
+import Icon from './components/Icon'
 import { clearPushEnrollment, disableDevicePush, syncPushActor } from './features/alerts/pushSubscriptions'
-import TransferPage from './features/transfer/TransferPage'
-import PrepPage from './features/prep/PrepPage'
-import CountPage from './features/count/CountPage'
 import InventoryPage from './features/inventory/InventoryPage'
+
+const CountPage = lazy(() => import('./features/count/CountPage'))
+const PrepPage = lazy(() => import('./features/prep/PrepPage'))
+const TransferPage = lazy(() => import('./features/transfer/TransferPage'))
+const AlertsPage = lazy(() => import('./features/alerts/AlertsPage'))
+
+function Brand({ className = '' }: { className?: string }) {
+  return <a className={'brand ' + className} href="/">
+    <img src="/icon-192.png" alt="" /><span>PrepTrack</span>
+  </a>
+}
 
 function Login() {
   const { t } = useLocale()
@@ -117,54 +125,69 @@ export default function App() {
   const activeData = currentId && data?.context.actor.id === currentId ? data : null
   const allowedStores = activeData?.inventory.stores.filter(store => activeData.context.actor.stores.includes(store.id)) ?? []
   const savedStore = currentId ? localStorage.getItem('preptrack:store:' + currentId) : null
-  const store = allowedStores.find(entry => entry.id === (selected ?? savedStore)) ?? allowedStores[0]
+  const requestedStore = new URLSearchParams(location.search).get('store')
+  const store = allowedStores.find(entry => entry.id === selected)
+    ?? allowedStores.find(entry => entry.id === requestedStore)
+    ?? allowedStores.find(entry => entry.id === savedStore) ?? allowedStores[0]
 
   return <div className="app">
+    <a className="skip-content" href="#main-content">{t('skipContent')}</a>
+    <div className="brand-panel"><Brand /></div>
     <header className="topbar">
       <div className="topbar-inner">
-        <a className="brand" href="/"><img src="/icon-192.png" alt="" />PrepTrack</a>
+        <Brand className="mobile-brand" />
+        {currentId && <span className="timezone-chip"><Icon name="time" />{t('georgiaTime')}</span>}
         <div className="language-picker" role="group" aria-label={t('language')}>
           <button type="button" lang="vi" aria-label="Tiếng Việt" aria-pressed={language === 'vi'} onClick={() => setLanguage('vi')}>VI</button>
           <button type="button" lang="en" aria-label="English" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
         </div>
         {currentId ? <div className="account">
-          {activeData && <span>{activeData.context.actor.name}</span>}
-          <button className="subtle" onClick={() => {
+          {activeData && <span className="account-name" title={activeData.context.actor.name}>{activeData.context.actor.name}</span>}
+          <button type="button" className="icon-button" aria-label={t('signOut')} title={t('signOut')} onClick={() => {
             void disableDevicePush(currentId).catch(() => undefined).then(() => authClient?.auth.signOut({ scope: 'local' })).then(result => {
               const failure = result?.error
               if (failure) setError('signOutFailed')
               else { setData(null); setSelected(null); setError('') }
             })
-          }}>{t('signOut')}</button>
-        </div> : <span className="company">The Bếp</span>}
+          }}><Icon name="exit" /></button>
+        </div> : null}
       </div>
     </header>
-    <div className="workspace">
-      <nav className="navigation" aria-label={t('navigation')}>
-        {views.map(item => <a key={item.id} href={`/?view=${item.id}`} aria-current={item.id === view ? 'page' : undefined}>
-          <span aria-hidden="true">{item.symbol}</span>{t(item.id)}
+    <nav className="navigation" aria-label={t('navigation')}>
+      {views.map(item => <a key={item.id} href={appRoute(item.id, {
+        store: item.id === 'count' || item.id === 'prep' ? store?.id : undefined,
+      })} aria-current={item.id === view ? 'page' : undefined}>
+          <Icon name={item.id} /><span>{t(item.id)}</span>
         </a>)}
-      </nav>
-      <main className="main">
+    </nav>
+    <main className="main" id="main-content">
         {update && <div className="notice"><span>{t('updated')}</span><button onClick={update}>{t('reload')}</button></div>}
         {error && currentId && <div role="alert" className="error"><span>{t(error)}</span> <button className="secondary" onClick={refresh}>{t('retry')}</button></div>}
         {session === null && <Login />}
         {session === undefined && <p role="status">{t('opening')}</p>}
         {currentId && !activeData && !error && <p role="status">{t('loadingStock')}</p>}
         {activeData && <>
-          {store && <div className="store-controls"><label className="store-selector">{t('store')}<select value={store.id} onChange={event => {
-            setSelected(event.target.value)
-            localStorage.setItem('preptrack:store:' + currentId, event.target.value)
-          }}>
-            {allowedStores.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-          </select></label><small>{t('georgiaTime')}</small></div>}
-          {view === 'inventory' ? <InventoryPage inventory={activeData.inventory} refresh={refresh} />
-            : view === 'count' && store ? <CountPage key={currentId + ':' + store.id} actor={activeData.context.actor} store={store} inventory={activeData.inventory} refresh={refresh} />
-            : view === 'prep' && store ? <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store} inventory={activeData.inventory} refresh={refresh} />
-            : view === 'transfer' ? <TransferPage key={currentId} context={activeData.context} inventory={activeData.inventory} refresh={refresh} />
-            : <AlertsPage key={currentId} actor={activeData.context.actor} inventory={activeData.inventory} />}
+          {store && (view === 'count' || view === 'prep') && <div className="store-controls"><label className="store-selector">
+            <span><Icon name="pin" />{t('store')}</span>
+            <select value={store.id} onChange={event => {
+              const next = event.target.value
+              const url = new URL(location.href)
+              url.searchParams.set('store', next)
+              history.replaceState(history.state, '', url)
+              setSelected(next)
+              localStorage.setItem('preptrack:store:' + currentId, next)
+            }}>
+              {allowedStores.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </select>
+          </label></div>}
+          <Suspense fallback={<p className="panel" role="status">{t('opening')}</p>}>
+            {view === 'inventory' ? <InventoryPage inventory={activeData.inventory} refresh={refresh} workStores={allowedStores} workingStore={store} />
+              : view === 'count' && store ? <CountPage key={currentId + ':' + store.id} actor={activeData.context.actor} store={store} inventory={activeData.inventory} refresh={refresh} />
+              : view === 'prep' && store ? <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store} inventory={activeData.inventory} refresh={refresh} />
+              : view === 'transfer' ? <TransferPage key={currentId} context={activeData.context} inventory={activeData.inventory} refresh={refresh} />
+              : <AlertsPage key={currentId} actor={activeData.context.actor} inventory={activeData.inventory} />}
+          </Suspense>
         </>}
-      </main>
-    </div>
+    </main>
   </div>
 }

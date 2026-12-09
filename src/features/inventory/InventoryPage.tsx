@@ -1,55 +1,125 @@
 import { useState } from 'react'
-import type { Inventory } from '../../../supabase/functions/_shared/contracts'
+import type { Inventory, Store } from '../../../supabase/functions/_shared/contracts'
+import Icon from '../../components/Icon'
 import { sumQuantities } from '../../data/values'
 import { useLocale } from '../../locale'
+import { appRoute } from '../../navigation'
 
-export default function InventoryPage({ inventory, refresh }: { inventory: Inventory; refresh: () => void }) {
-  const { t, time, amount, category: categoryName } = useLocale()
-  const [storeId, setStoreId] = useState('combined')
+export default function InventoryPage({ inventory, refresh, workingStore, workStores }: {
+  inventory: Inventory
+  refresh: () => void
+  workingStore?: Store
+  workStores: Store[]
+}) {
+  const { t, time, amount, date, category: categoryName } = useLocale()
+  const requestedStore = new URLSearchParams(location.search).get('store')
+  const [storeId, setStoreId] = useState(() => inventory.stores.find(store => store.id === requestedStore)?.id ?? 'combined')
   const [query, setQuery] = useState('')
+  const [onlyLow, setOnlyLow] = useState(false)
   const search = query.trim().toLocaleLowerCase()
-  const items = inventory.items.filter(item => [item.name, item.category, categoryName(item.category)]
-    .some(name => name.toLocaleLowerCase().includes(search)))
   const scope = inventory.stores.find(store => store.id === storeId)
+  const countStore = workStores.find(store => store.id === storeId) ?? workingStore
+  const canPrep = workStores.some(store => store.id === 'norcross')
+  const lowByItem = new Map<string, string[]>()
+
+  for (const flag of inventory.lowFlags ?? []) {
+    if (storeId === 'combined' || flag.scope === storeId) {
+      lowByItem.set(flag.itemId, [...(lowByItem.get(flag.itemId) ?? []), flag.scope])
+    }
+  }
+
+  const rowsByItem = new Map<string, Inventory['stock']>()
+  const countedAt: string[] = []
+  for (const row of inventory.stock) {
+    if (storeId !== 'combined' && row.storeId !== storeId) continue
+    const rows = rowsByItem.get(row.itemId) ?? []
+    rows.push(row)
+    rowsByItem.set(row.itemId, rows)
+    if (row.countedAt) countedAt.push(row.countedAt)
+  }
+
+  const items = inventory.items.filter(item => (!onlyLow || lowByItem.has(item.id))
+    && [item.name, item.category, categoryName(item.category)].some(name => name.toLocaleLowerCase().includes(search)))
+  const lastCountedAt = countedAt.sort().at(-1)
+  const storeName = (id: string) => inventory.stores.find(store => store.id === id)?.name ?? id
 
   return <>
-    <div className="page-heading"><div><h1>{t('inventory')}</h1><p className="muted">{t('inventoryCaption')}</p></div>
-      <button className="secondary" onClick={refresh}>{t('refresh')}</button></div>
-    <div className="store-grid">
-      {inventory.stores.map(store => {
-        const dates = inventory.stock.filter(row => row.storeId === store.id)
-          .flatMap(row => row.countedAt ? [row.countedAt] : []).sort()
-        return <button key={store.id} type="button" className={'store-card' + (storeId === store.id ? ' selected' : '')}
-          aria-label={t('viewStock', { store: store.name })} aria-pressed={storeId === store.id} onClick={() => setStoreId(store.id)}>
-          <strong>{store.name}</strong><small>{time(dates.at(-1) ?? null)}</small>
-        </button>
-      })}
+    <div className="page-heading">
+      <div><h1>{t('inventory')}</h1><p className="muted">{inventory.stores.map(store => store.name).join(' · ')}</p></div>
+      <button type="button" className="icon-button outline" onClick={refresh} aria-label={t('refresh')} title={t('refresh')}>
+        <Icon name="refresh" />
+      </button>
     </div>
-    <div className="filters">
-      <button className={storeId === 'combined' ? '' : 'secondary'} aria-pressed={storeId === 'combined'} onClick={() => setStoreId('combined')}>{t('bothStores')}</button>
-      <input aria-label={t('search')} placeholder={t('search')} value={query} onChange={event => setQuery(event.target.value)} />
-    </div>
-    {Array.from(new Set(items.map(item => item.category))).map(category =>
-      <section key={category} className="panel inventory-group">
-        <h2>{categoryName(category)}</h2>
-        {items.filter(item => item.category === category).map(item => {
-          const allRows = inventory.stock.filter(row => row.itemId === item.id && (storeId === 'combined' || row.storeId === storeId))
-          const usable = sumQuantities(allRows.map(row => row.usable))
-          const seen = allRows.length > 0
-          const low = inventory.lowFlags?.some(flag => flag.itemId === item.id && flag.scope === storeId)
-          const physical = sumQuantities(allRows.map(row => row.quantity))
-          const storeCoverage = new Set(allRows.map(row => row.storeId)).size
-          return <div key={item.id} className="item-row">
-            <div><strong>{item.name}</strong>{scope && <small>{time(allRows.flatMap(row => row.countedAt ? [row.countedAt] : []).sort().at(-1) ?? null)}</small>}</div>
-            <div className="amount">
-              {seen ? amount(usable, item.unit) : t('unrecorded')}
-              {low && <small className="status status-warn">{t('low')}</small>}
-              {seen && physical !== usable && <small>{t('physicalStock', { amount: amount(physical, item.unit) })}</small>}
-              {seen && storeId === 'combined' && storeCoverage < inventory.stores.length && <small>{t('missingStore')}</small>}
+
+    <section className={'inventory-workflow' + (countStore ? '' : ' without-count')}>
+      {countStore && <div className="count-hero">
+        <div className="hero-copy">
+          <span className="hero-date"><Icon name="time" />{date(countStore.today)}</span>
+          <h2>{t('countAt', { store: countStore.name })}</h2>
+          <a className="button hero-action" href={appRoute('count', { store: countStore.id })}>{t('openCount')}</a>
+        </div>
+      </div>}
+      <div className="quick-actions">
+        {canPrep && <a className="quick-action" href={appRoute('prep', { store: 'norcross' })}>
+          <span className="quick-icon"><Icon name="prep" /></span>
+          <span><strong>{t('prep')}</strong><small>{t('prepShortcut')}</small></span>
+          <Icon name="right" className="icon shortcut-arrow" />
+        </a>}
+        <a className="quick-action" href={appRoute('transfer')}>
+          <span className="quick-icon"><Icon name="transfer" /></span>
+          <span><strong>{t('transfer')}</strong><small>{t('transferShortcut')}</small></span>
+          <Icon name="right" className="icon shortcut-arrow" />
+        </a>
+      </div>
+    </section>
+
+    <section className="stock-browser" aria-label={t('inventory')}>
+      <div className="stock-tools">
+        <div className="segments stock-scope" role="group" aria-label={t('stockScope')}>
+          <button type="button" aria-pressed={storeId === 'combined'} onClick={() => setStoreId('combined')}>{t('bothStores')}</button>
+          {inventory.stores.map(store => <button key={store.id} type="button" aria-pressed={storeId === store.id}
+            aria-label={t('viewStock', { store: store.name })} onClick={() => setStoreId(store.id)}>{store.name}</button>)}
+        </div>
+        <div className="stock-search">
+          <label className="search-field"><Icon name="search" />
+            <input type="search" aria-label={t('search')} placeholder={t('search')} value={query}
+              onChange={event => setQuery(event.target.value)} />
+          </label>
+          <button type="button" className="filter-toggle" aria-label={t('onlyLowStock')} aria-pressed={onlyLow}
+            onClick={() => setOnlyLow(!onlyLow)}><Icon name="warning" />{t('lowItems', { number: lowByItem.size })}</button>
+        </div>
+        <p className="stock-meta muted">{lastCountedAt ? t('lastCount', { when: time(lastCountedAt) }) : t('notCounted')}</p>
+      </div>
+
+      <div className="stock-groups">
+        {Array.from(new Set(items.map(item => item.category))).map(category => <section key={category} className="inventory-group">
+          <h2>{categoryName(category)}</h2>
+          {items.filter(item => item.category === category).map(item => {
+            const allRows = rowsByItem.get(item.id) ?? []
+            const usable = sumQuantities(allRows.map(row => row.usable))
+            const physical = sumQuantities(allRows.map(row => row.quantity))
+            const lowScopes = lowByItem.get(item.id) ?? []
+            const affectedStores = lowScopes.filter(id => id !== 'combined').map(storeName).join(', ')
+            const counted = allRows.flatMap(row => row.countedAt ? [row.countedAt] : []).sort().at(-1)
+            return <div key={item.id} className="item-row">
+              <div>
+                <strong>{item.name}</strong>
+                {lowScopes.length > 0 && <small className="status status-warn">
+                  {!scope && affectedStores && !lowScopes.includes('combined') ? t('lowAt', { stores: affectedStores }) : t('low')}
+                </small>}
+                {scope && counted && <small>{time(counted)}</small>}
+              </div>
+              <div className="amount">
+                <strong className={!allRows.length ? 'muted unknown-amount' : ''}>{allRows.length ? amount(usable, item.unit) : t('unrecorded')}</strong>
+                {physical !== usable && <small>{t('physicalStock', { amount: amount(physical, item.unit) })}</small>}
+                {allRows.length > 0 && storeId === 'combined' && new Set(allRows.map(row => row.storeId)).size < inventory.stores.length
+                  && <small>{t('missingStore')}</small>}
+              </div>
             </div>
-          </div>
-        })}
-      </section>)}
-    {items.length === 0 && <p className="panel">{t('noMatches')}</p>}
+          })}
+        </section>)}
+        {items.length === 0 && <p className="panel empty-state">{t(onlyLow ? 'noLowMatches' : 'noMatches')}</p>}
+      </div>
+    </section>
   </>
 }

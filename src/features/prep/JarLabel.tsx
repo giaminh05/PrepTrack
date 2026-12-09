@@ -1,6 +1,8 @@
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { JarLabel as Label } from '../../../supabase/functions/_shared/contracts'
 import { useLocale } from '../../locale'
+import Icon from '../../components/Icon'
 import './label-print.css'
 
 function LabelContent({ label }: { label: Label }) {
@@ -14,19 +16,39 @@ function LabelContent({ label }: { label: Label }) {
   </div>
 }
 
-export default function JarLabel({ label, close }: { label: Label; close: () => void }) {
+export default function JarLabel({ label, close, sequence }: {
+  label: Label
+  close: () => void
+  sequence?: { index: number; total: number; select: (index: number) => void }
+}) {
   const { t } = useLocale()
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const modal = dialog.current
+    modal?.showModal()
+    return () => modal?.close()
+  }, [])
   return <>
-    <div className="dialog-backdrop">
-      <section className="panel dialog-panel" role="dialog" aria-modal="true" aria-labelledby="label-title">
-        <h2 id="label-title">{t('viewLabel')}</h2>
-        <LabelContent label={label} />
-        <div className="button-row">
-          <button onClick={() => window.print()}>{t('print')}</button>
-          <button className="secondary" onClick={close}>{t('close')}</button>
+    <dialog ref={dialog} className="dialog-panel" aria-labelledby="label-title"
+      onCancel={event => { event.preventDefault(); close() }}>
+      <section className="dialog-inner">
+        <div className="item-title">
+          <h2 id="label-title">{t('viewLabel')}</h2>
+          <button type="button" className="icon-button" aria-label={t('close')} title={t('close')} onClick={close}>
+            <Icon name="close" />
+          </button>
         </div>
+        {sequence && <p className="muted" role="status">{t('jarSequence', { position: sequence.index + 1, total: sequence.total })}</p>}
+        <LabelContent label={label} />
+        <button type="button" onClick={() => window.print()}><Icon name="print" />{t('print')}</button>
+        {sequence && <div className="label-pagination">
+          <button type="button" className="secondary" disabled={sequence.index === 0}
+            onClick={() => sequence.select(sequence.index - 1)}>{t('previousLabel')}</button>
+          <button type="button" className="secondary" disabled={sequence.index + 1 === sequence.total}
+            onClick={() => sequence.select(sequence.index + 1)}>{t('nextLabel')}</button>
+        </div>}
       </section>
-    </div>
+    </dialog>
     {createPortal(<div id="print-output"><LabelContent label={label} /></div>, document.body)}
   </>
 }

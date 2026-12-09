@@ -32,3 +32,29 @@ test('a saved jar opens a correctly sized single-label preview', async ({ page }
   await expect(englishLabel).toContainText('Use by')
   await expect(englishLabel).toContainText('12/02/2026')
 })
+
+test('a multi-jar batch offers each saved label in the same print dialog', async ({ page }) => {
+  const jar = {
+    itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea', makerName: 'Hà mẫu',
+    preparedOn: '2026-11-25', useBy: '2026-12-02', needsReview: false,
+  }
+  await installFixture(page, command => command.action === 'finish_prep' ? { jars: [
+    { ...jar, id: 'one', jarRef: 'H101', quantity: { value: '3', unitId: 'L' } },
+    { ...jar, id: 'two', jarRef: 'H102', quantity: { value: '2', unitId: 'L' } },
+  ] } : undefined)
+  await login(page)
+  await page.getByRole('link', { name: 'Làm mẻ' }).click()
+  await page.getByLabel('Hũ 1 số lượng').fill('3')
+  await page.getByRole('button', { name: 'Thêm hũ' }).click()
+  await page.getByLabel('Hũ 2 số lượng').fill('2')
+  await page.getByRole('button', { name: 'Lưu mẻ' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Xem tem' })
+  await expect(dialog).toContainText('H101')
+  await expect(dialog).toContainText('3 L')
+  await dialog.getByRole('button', { name: 'Tem tiếp theo' }).click()
+  await expect(dialog).toContainText('H102')
+  await expect(dialog).toContainText('2 L')
+  await expect(dialog.getByRole('button', { name: 'Tem tiếp theo' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})
