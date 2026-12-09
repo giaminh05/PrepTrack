@@ -25,10 +25,13 @@ h2 { font-size: 1.22rem; letter-spacing: -.02em; line-height: 1.25; }
 h3 { font-size: 1rem; }
 small { font-size: .875rem; }
 .topbar { background: var(--dark); color: #f7f9f4; }
-.topbar-inner { margin: auto; max-width: 77rem; min-height: 64px; display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem 1.3rem; }
+.topbar-inner { margin: auto; max-width: 77rem; min-height: 64px; display: flex; flex-wrap: wrap; gap: .45rem 1rem; align-items: center; justify-content: space-between; padding: .6rem 1.3rem; }
 .brand { display: flex; gap: .65rem; align-items: center; font-size: 1.2rem; font-weight: 750; text-decoration: none; letter-spacing: -.04em; }
 .brand img { width: 36px; height: 36px; border-radius: 9px; }
 .company { font-size: .95rem; }
+.language-picker { display: flex; margin-left: auto; gap: .2rem; }
+.language-picker button { min-width: 44px; padding: .35rem; background: transparent; color: inherit; font-size: .85rem; }
+.language-picker button[aria-pressed="true"] { background: #ffffff27; }
 .workspace { display: grid; grid-template-columns: 13rem minmax(0, 1fr); max-width: 77rem; min-height: calc(100dvh - 64px); margin: 0 auto; }
 .navigation { padding: 1.4rem .85rem; display: flex; gap: .35rem; flex-direction: column; border-right: 1px solid var(--border); }
 .navigation a { min-height: 46px; display: flex; gap: .65rem; align-items: center; padding: .55rem .8rem; border-radius: 8px; text-decoration: none; font-weight: 630; color: #415449; }
@@ -43,6 +46,9 @@ small { font-size: .875rem; }
   .navigation a span { line-height: 1.25; }
   .main { padding-bottom: calc(5.1rem + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 480px) {
+  .topbar-inner .account { flex: 1 0 100%; justify-content: space-between; }
+}
 
 .stack { display: grid; gap: .85rem; }
 .panel { display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
@@ -51,6 +57,8 @@ small { font-size: .875rem; }
 .sign-in h1 { font-size: 2rem; }
 label { display: grid; gap: .25rem; font-size: .9rem; font-weight: 650; }
 .store-selector { width: min(15rem, 100%); }
+.store-controls { display: flex; align-items: end; gap: .5rem 1rem; flex-wrap: wrap; }
+.store-controls > small { padding-bottom: .65rem; }
 .page-heading, .filters, .account { display: flex; align-items: center; gap: .7rem; justify-content: space-between; }
 .page-heading p { margin-top: .2rem; }
 .account { flex-wrap: wrap; justify-content: flex-end; font-size: .9rem; }

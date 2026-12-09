@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Inventory, JarLabel as Label, UserContext } from '../../../supabase/functions/_shared/contracts'
-import { labelDate, localTime, quantityLabel, toFixedUnits, unitLabel } from '../../data/values'
+import { toFixedUnits } from '../../data/values'
+import { useLocale } from '../../locale'
+import type { MessageKey } from '../../messages'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import JarLabel from '../prep/JarLabel'
 
@@ -14,10 +16,11 @@ type Trip = {
   id: string; state: 'open' | 'delivered' | 'needs_review' | 'cancelled'; courierId: string
   courierName: string; createdAt: string; deliveredAt: string | null; resolution: string | null; lines: TripLine[]
 }
-const labels = { open: 'Chờ giao', delivered: 'Đã giao', needs_review: 'Cần đối chiếu', cancelled: 'Đã hủy' }
+const labels = { open: 'waitingDelivery', delivered: 'delivered', needs_review: 'reviewDelivery', cancelled: 'cancelled' } as const
 const numberInput = (value: FormDataEntryValue | null) => String(value ?? '').trim().replace(',', '.')
 
 function CreateTrip({ context, inventory, done }: { context: UserContext; inventory: Inventory; done: () => void }) {
+  const { t } = useLocale()
   const candidates = inventory.stock.filter(row => row.storeId === 'norcross' && toFixedUnits(row.usable) > toFixedUnits(row.reserved))
   const [rows, setRows] = useState(1)
   const { post, busy, error } = useMutation()
@@ -35,48 +38,50 @@ function CreateTrip({ context, inventory, done }: { context: UserContext; invent
     }) })
     if (result) { form.reset(); setRows(1); done() }
   }
-  return <details className="panel"><summary>Tạo phiếu Norcross → Duluth</summary>
+  return <details className="panel"><summary>{t('newTrip')}</summary>
     {candidates.length ? <form className="stack" onSubmit={submit}>
-      <label>Người giao<select name="courier" required>
+      <label>{t('courier')}<select name="courier" required>
         {context.staff.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
       {Array.from({ length: rows }, (_, i) => <fieldset className="count-row" key={i}>
-        <legend>Món {i + 1}</legend>
+        <legend>{t('tripItem', { number: i + 1 })}</legend>
         <TripEntry index={i} candidates={candidates} inventory={inventory} areas={areas} />
       </fieldset>)}
       <div className="button-row">
-        <button type="button" className="secondary" disabled={rows >= Math.min(candidates.length, 80)} onClick={() => setRows(rows + 1)}>Thêm món</button>
-        {rows > 1 && <button type="button" className="secondary" onClick={() => setRows(rows - 1)}>Bỏ dòng cuối</button>}
-        <button disabled={busy}>Lưu phiếu giao</button>
+        <button type="button" className="secondary" disabled={rows >= Math.min(candidates.length, 80)} onClick={() => setRows(rows + 1)}>{t('addItem')}</button>
+        {rows > 1 && <button type="button" className="secondary" onClick={() => setRows(rows - 1)}>{t('removeLast')}</button>}
+        <button disabled={busy}>{t('saveTrip')}</button>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
-    </form> : <p className="muted">Chưa ghi nhận lượng có thể chuyển ở Norcross.</p>}
+    </form> : <p className="muted">{t('noSourceStock')}</p>}
   </details>
 }
 
 function TripEntry({ index, candidates, inventory, areas }: {
   index: number; candidates: Inventory['stock']; inventory: Inventory; areas: Inventory['areas']
 }) {
+  const { t, unit, date, area: areaName } = useLocale()
   const [selected, setSelected] = useState(candidates[0]?.id ?? '')
   const row = candidates.find(candidate => candidate.id === selected) ?? candidates[0]
   const chosen = inventory.items.find(item => item.id === row?.itemId)
   return <>
-    <label>Hàng ở Norcross<select name={'stock' + index} value={row?.id ?? ''} onChange={event => setSelected(event.target.value)} required>
+    <label>{t('sourceStock')}<select name={'stock' + index} value={row?.id ?? ''} onChange={event => setSelected(event.target.value)} required>
       {candidates.map(candidate => {
         const item = inventory.items.find(value => value.id === candidate.itemId)
         const area = inventory.areas.find(value => value.id === candidate.areaId)
-        return <option key={candidate.id} value={candidate.id}>{item?.name} · {area?.name} {candidate.label && '· ' + candidate.label.jarRef}</option>
+        return <option key={candidate.id} value={candidate.id}>{item?.name} · {areaName(area?.name ?? '')} {candidate.label && '· ' + candidate.label.jarRef}</option>
       })}
     </select></label>
     <div className="form-grid">
-      <label>Lượng muốn giao ({unitLabel(chosen?.unit ?? '')})<input name={'amount' + index} inputMode="decimal" required /></label>
-      <label>Để tại Duluth<select name={'area' + index} required>
-        {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
+      <label>{t('plannedAmount', { unit: unit(chosen?.unit ?? '') })}<input name={'amount' + index} inputMode="decimal" required /></label>
+      <label>{t('placeDuluth')}<select name={'area' + index} required>
+        {areas.map(area => <option key={area.id} value={area.id}>{areaName(area.name)}</option>)}</select></label>
     </div>
-    {row?.label && <small>Hạn dùng {labelDate(row.label.useBy)}</small>}
+    {row?.label && <small>{t('useBy')} {date(row.label.useBy)}</small>}
   </>
 }
 
 function CourierForm({ trip, done }: { trip: Trip; done: (review: boolean) => void }) {
+  const { t, unit } = useLocale()
   const { post, busy, error } = useMutation()
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -87,16 +92,17 @@ function CourierForm({ trip, done }: { trip: Trip; done: (review: boolean) => vo
     if (result) done(result.status === 'needs_review')
   }
   return <form className="stack" onSubmit={submit}>
-    <p className="muted">Ghi lượng đã để lại tại Duluth.</p>
-    {trip.lines.map(line => <label key={line.id}>{line.itemName} thực giao ({unitLabel(line.unit)})
-      <input aria-label={line.itemName + ' thực giao'} name={line.id} inputMode="decimal" defaultValue={line.plannedQuantity} required />
+    <p className="muted">{t('deliveryHelp')}</p>
+    {trip.lines.map(line => <label key={line.id}>{t('actualAmount', { item: line.itemName })} ({unit(line.unit)})
+      <input aria-label={t('actualAmount', { item: line.itemName })} name={line.id} inputMode="decimal" defaultValue={line.plannedQuantity} required />
     </label>)}
-    <button disabled={busy}>Đã giao</button>
+    <button disabled={busy}>{t('delivered')}</button>
     {error && <p role="alert" className="error">{error}</p>}
   </form>
 }
 
 function CorrectTrip({ trip, reload, done }: { trip: Trip; reload: () => void; done: () => void }) {
+  const { t, unit } = useLocale()
   const { post, busy, error } = useMutation()
   const [observations, setObservations] = useState<Record<string, { value: string; basisRevision: number; observedAt: string }>>({})
   const review = trip.state === 'needs_review'
@@ -115,23 +121,23 @@ function CorrectTrip({ trip, reload, done }: { trip: Trip; reload: () => void; d
     })
     if (result) done()
   }
-  return <details className="panel"><summary>{review ? 'Đối chiếu số thực giao' : 'Hủy chuyến'}</summary>
+  return <details className="panel"><summary>{t(review ? 'reconcileTrip' : 'cancelTrip')}</summary>
     <form className="stack" onSubmit={submit}>
       {review && trip.lines.filter(line => Number(line.actualQuantity) > 0).map(line =>
-        <label key={line.id}>{line.itemName} · lượng còn ở Norcross cộng lượng đã giao ({unitLabel(line.unit)})
+        <label key={line.id}>{t('countSource', { item: line.itemName, unit: unit(line.unit) })}
           <input inputMode="decimal" placeholder={line.sourceQuantity} value={observations[line.stockId]?.value ?? ''}
             onChange={event => {
               const observation = { value: event.target.value, basisRevision: line.sourceRevision, observedAt: new Date().toISOString() }
               setObservations(previous => ({ ...previous, [line.stockId]: observation }))
             }} />
         </label>)}
-      <label>Lý do<input name="reason" maxLength={300} required /></label>
-      <button disabled={busy}>{review ? 'Chốt sau đối chiếu' : 'Xác nhận hủy'}</button>
+      <label>{t('reason')}<input name="reason" maxLength={300} required /></label>
+      <button disabled={busy}>{t(review ? 'finishTripReview' : 'confirmCancel')}</button>
       {error && <p className="error" role="alert">{error}</p>}
       {error && review && <button className="secondary" type="button" onClick={() => {
         setObservations({})
         reload()
-      }}>Tải lại số tồn</button>}
+      }}>{t('reloadStock')}</button>}
     </form>
   </details>
 }
@@ -139,32 +145,33 @@ function CorrectTrip({ trip, reload, done }: { trip: Trip; reload: () => void; d
 export default function TransferPage({ context, inventory, refresh }: {
   context: UserContext; inventory: Inventory; refresh: () => void
 }) {
+  const { t, time, date, amount, area } = useLocale()
   const trips = useQuery<Trip[]>('read_trips', context.actor.id)
   const [label, setLabel] = useState<Label | null>(null)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<MessageKey | ''>('')
   const manager = context.actor.role === 'manager'
-  function update(value: string) { setMessage(value); trips.reload(); refresh() }
+  function update(value: MessageKey) { setMessage(value); trips.reload(); refresh() }
   return <>
-    <div className="page-heading"><div><h1>Giao hàng</h1><p className="muted">Norcross → Duluth</p></div></div>
-    {manager && <CreateTrip context={context} inventory={inventory} done={() => update('Đã tạo phiếu giao.')} />}
-    {message && <p role="status" className="notice">{message}</p>}
+    <div className="page-heading"><div><h1>{t('transfer')}</h1><p className="muted">Norcross → Duluth</p></div></div>
+    {manager && <CreateTrip context={context} inventory={inventory} done={() => update('tripCreated')} />}
+    {message && <p role="status" className="notice">{t(message)}</p>}
     {trips.error && <p role="alert" className="error">{trips.error}</p>}
-    {trips.value?.length === 0 && <p className="panel">Chưa có phiếu giao.</p>}
+    {trips.value?.length === 0 && <p className="panel">{t('noTrips')}</p>}
     {(trips.value ?? []).map(trip => <article className="panel" key={trip.id}>
-      <div className="item-title"><strong>{trip.courierName} · {localTime(trip.createdAt, inventory.stores[0]?.timezone ?? 'UTC')}</strong>
-        <span className={'status' + (trip.state === 'needs_review' ? ' status-warn' : '')}>{labels[trip.state]}</span></div>
+      <div className="item-title"><strong>{trip.courierName} · {time(trip.createdAt)}</strong>
+        <span className={'status' + (trip.state === 'needs_review' ? ' status-warn' : '')}>{t(labels[trip.state])}</span></div>
       {trip.lines.map(line => <div className="item-row" key={line.id}>
-        <div><strong>{line.itemName}</strong><small>{line.destinationArea} {line.label && '· Hạn ' + labelDate(line.label.useBy)}</small></div>
-        <div className="amount">{line.actualQuantity === null ? quantityLabel(line.plannedQuantity,line.unit) :
-          'Thực giao ' + quantityLabel(line.actualQuantity,line.unit)}
+        <div><strong>{line.itemName}</strong><small>{area(line.destinationArea)} {line.label && '· ' + t('useBy') + ' ' + date(line.label.useBy)}</small></div>
+        <div className="amount">{line.actualQuantity === null ? amount(line.plannedQuantity, line.unit) :
+          t('deliveredAmount', { amount: amount(line.actualQuantity, line.unit) })}
         {line.destinationLabel && line.destinationLabel.id !== line.label?.id &&
-          <button className="secondary" onClick={() => setLabel(line.destinationLabel)}>Tem hũ mới</button>}</div>
+          <button className="secondary" onClick={() => setLabel(line.destinationLabel)}>{t('newJarLabel')}</button>}</div>
       </div>)}
       {trip.resolution && <small>{trip.resolution}</small>}
       {trip.state === 'open' && trip.courierId === context.actor.id &&
-        <CourierForm trip={trip} done={review => update(review ? 'Đã ghi thực giao. Quản lý cần đối chiếu.' : 'Đã lưu giao hàng.')} />}
+        <CourierForm trip={trip} done={review => update(review ? 'tripNeedsReview' : 'tripSaved')} />}
       {manager && ['open','needs_review'].includes(trip.state) && <CorrectTrip trip={trip} reload={trips.reload}
-        done={() => update('Đã cập nhật phiếu giao.')} />}
+        done={() => update('tripUpdated')} />}
     </article>)}
     {label && <JarLabel label={label} close={() => setLabel(null)} />}
   </>

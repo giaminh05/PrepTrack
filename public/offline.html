@@ -2,8 +2,19 @@
 <html lang="vi">
   <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PrepTrack ngoại tuyến</title></head>
   <body style="font-family:system-ui,sans-serif;background:#f3f4ec;color:#193c32;padding:2rem">
-    <h1>PrepTrack đang mất kết nối</h1>
-    <p>Mở lại app khi có mạng để tiếp tục thao tác.</p>
-    <a href="/">Thử kết nối lại</a>
+    <h1 id="offline-title">PrepTrack đang mất kết nối</h1>
+    <p id="offline-body">Mở lại app khi có mạng để tiếp tục thao tác.</p>
+    <a href="/" id="offline-retry">Thử kết nối lại</a>
+    <script>
+      try {
+        if (localStorage.getItem('preptrack:language') === 'en') {
+          document.documentElement.lang = 'en'
+          document.title = 'PrepTrack offline'
+          document.getElementById('offline-title').textContent = 'PrepTrack is offline'
+          document.getElementById('offline-body').textContent = 'Open the app again when you have a connection.'
+          document.getElementById('offline-retry').textContent = 'Reconnect'
+        }
+      } catch { /* The Vietnamese fallback works without device storage. */ }
+    </script>
   </body>
 </html>

@@ -1,27 +1,29 @@
 import { createPortal } from 'react-dom'
 import type { JarLabel as Label } from '../../../supabase/functions/_shared/contracts'
-import { labelDate, quantityLabel } from '../../data/values'
+import { useLocale } from '../../locale'
 import './label-print.css'
 
 function LabelContent({ label }: { label: Label }) {
+  const { t, amount, date, record } = useLocale()
   return <div className="jar-label">
     <strong className="label-item">{label.itemName}</strong>
-    <div className="label-meta"><strong>{quantityLabel(label.quantity.value, label.quantity.unitId)}</strong><span>{label.jarRef}</span></div>
-    <div className="label-maker">Người làm {label.makerName}</div>
-    <div className="label-dates"><span>Ngày làm<br /><b>{labelDate(label.preparedOn)}</b></span>
-      <span>Hạn dùng<br /><b>{labelDate(label.useBy)}</b></span></div>
+    <div className="label-meta"><strong>{amount(label.quantity.value, label.quantity.unitId)}</strong><span>{label.jarRef}</span></div>
+    <div className="label-maker">{t('preparedBy')} {record(label.makerName)}</div>
+    <div className="label-dates"><span>{t('preparedOn')}<br /><b>{date(label.preparedOn)}</b></span>
+      <span>{t('useBy')}<br /><b>{date(label.useBy)}</b></span></div>
   </div>
 }
 
 export default function JarLabel({ label, close }: { label: Label; close: () => void }) {
+  const { t } = useLocale()
   return <>
     <div className="dialog-backdrop">
       <section className="panel dialog-panel" role="dialog" aria-modal="true" aria-labelledby="label-title">
-        <h2 id="label-title">Xem tem</h2>
+        <h2 id="label-title">{t('viewLabel')}</h2>
         <LabelContent label={label} />
         <div className="button-row">
-          <button onClick={() => window.print()}>In tem</button>
-          <button className="secondary" onClick={close}>Đóng</button>
+          <button onClick={() => window.print()}>{t('print')}</button>
+          <button className="secondary" onClick={close}>{t('close')}</button>
         </div>
       </section>
     </div>

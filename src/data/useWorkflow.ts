@@ -1,24 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import { invoke } from './api'
+import { errorKey, invoke } from './api'
+import { useLocale } from '../locale'
+import type { MessageKey } from '../messages'
 
 export function useQuery<T>(action: string, scope: string) {
-  const [state, setState] = useState<{ value?: T; error?: string }>({})
+  const { t } = useLocale()
+  const [state, setState] = useState<{ value?: T; error?: MessageKey }>({})
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     void invoke<T>(action, {}, undefined, controller.signal).then(result => {
       if (!controller.signal.aborted) setState({ value: result.value })
-    }).catch((reason: Error) => {
-      if (!controller.signal.aborted) setState({ error: reason.message })
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setState({ error: errorKey(reason) })
     })
     return () => controller.abort()
   }, [action, revision, scope])
-  return { ...state, reload: () => setRevision(value => value + 1) }
+  return { value: state.value, error: state.error && t(state.error), reload: () => setRevision(value => value + 1) }
 }
 
 export function useMutation() {
+  const { t } = useLocale()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<MessageKey | ''>('')
   const running = useRef(false)
   const retry = useRef<{ key: string; id: string } | null>(null)
   async function post<T>(action: string, payload: Record<string, unknown>, requestId?: string) {
@@ -33,11 +37,11 @@ export function useMutation() {
       retry.current = null
       return result
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Chưa xác nhận đã lưu.')
+      setError(errorKey(reason))
     } finally {
       running.current = false
       setBusy(false)
     }
   }
-  return { post, busy, error }
+  return { post, busy, error: error && t(error) }
 }

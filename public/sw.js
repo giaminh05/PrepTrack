@@ -1,5 +1,10 @@
 const worker = globalThis
-const fallbackCache = 'preptrack-public-v1'
+const fallbackCache = 'preptrack-public-v2'
+const englishPushTitles = new Map([
+  ['Sắp hết', 'Low stock'],
+  ['Hũ đã bỏ', 'Jar discarded'],
+  ['Hũ cần kiểm tra', 'Jar needs review'],
+])
 
 worker.addEventListener('install', event => {
   event.waitUntil(worker.caches.open(fallbackCache).then(cache => cache.add('/offline.html')))
@@ -22,12 +27,12 @@ worker.addEventListener('message', event => {
 worker.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate' && new URL(event.request.url).origin === worker.location.origin) {
     event.respondWith(worker.fetch(event.request).catch(async () => (
-      (await worker.caches.match('/offline.html')) ?? new Response('PrepTrack cần kết nối mạng', { status: 503 })
+      (await worker.caches.match('/offline.html')) ?? new Response('PrepTrack · Offline', { status: 503 })
     )))
   }
 })
 
-async function isPushRecipient(recipient) {
+async function recipientLanguage(recipient) {
   // Opens the same envelope as the app so a closed PWA can check a late notification.
   const db = await new Promise((resolve, reject) => {
     const request = worker.indexedDB.open('preptrack-device', 1)
@@ -36,12 +41,14 @@ async function isPushRecipient(recipient) {
     request.onerror = () => reject(request.error)
   })
   try {
-    const enrollment = await new Promise((resolve, reject) => {
-      const request = db.transaction('state').objectStore('state').get('push')
+    const settings = db.transaction('state').objectStore('state')
+    const [enrollment, language] = await Promise.all(['push', 'language'].map(key => new Promise((resolve, reject) => {
+      const request = settings.get(key)
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
-    })
-    return enrollment?.actorId === recipient && enrollment.enrolledFor === recipient
+    })))
+    if (enrollment?.actorId !== recipient || enrollment.enrolledFor !== recipient) return null
+    return language === 'en' ? 'en' : 'vi'
   } finally { db.close() }
 }
 
@@ -52,11 +59,11 @@ worker.addEventListener('push', event => {
   if (typeof payload?.title !== 'string' || typeof payload.body !== 'string' || typeof payload.tag !== 'string'
     || typeof payload.recipient !== 'string' || !payload.recipient) return
   event.waitUntil((async () => {
-    if (await isPushRecipient(payload.recipient).catch(() => false)) {
-      await worker.registration.showNotification(payload.title, {
-        body: payload.body, tag: payload.tag, icon: '/icon-192.png',
-      })
-    }
+    const language = await recipientLanguage(payload.recipient).catch(() => null)
+    if (!language) return
+    const title = language === 'en' ? englishPushTitles.get(payload.title) ?? payload.title : payload.title
+    const body = language === 'en' ? payload.body.replace(/ · Cả hai tiệm$/, ' · Both stores') : payload.body
+    await worker.registration.showNotification(title, { body, tag: payload.tag, icon: '/icon-192.png' })
   })())
 })
 

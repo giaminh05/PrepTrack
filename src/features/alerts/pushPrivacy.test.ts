@@ -5,12 +5,12 @@ import { expect, test } from 'vitest'
 const worker = readFileSync(new URL('../../../public/sw.js', import.meta.url), 'utf8')
 type Enrollment = { actorId: string | null; enrolledFor: string | null } | undefined
 
-async function receive(recipient: string | undefined, enrollment: Enrollment) {
-  const shown: string[] = []
+async function receive(recipient: string | undefined, enrollment: Enrollment, language?: 'vi' | 'en') {
+  const shown: { title: string; body: string }[] = []
   let dispatch: ((event: unknown) => void) | undefined
   let lifetime: Promise<unknown> | undefined
-  const read = () => {
-    const request = { result: enrollment, onsuccess: () => {} }
+  const read = (key: string) => {
+    const request = { result: key === 'push' ? enrollment : language, onsuccess: () => {} }
     queueMicrotask(() => request.onsuccess())
     return request
   }
@@ -28,10 +28,10 @@ async function receive(recipient: string | undefined, enrollment: Enrollment) {
     addEventListener(kind: string, handler: (event: unknown) => void) {
       if (kind === 'push') dispatch = handler
     },
-    registration: { showNotification: async (title: string) => { shown.push(title) } },
+    registration: { showNotification: async (title: string, options: { body: string }) => { shown.push({ title, body: options.body }) } },
   })
   dispatch?.({
-    data: { json: () => ({ title: 'Sắp hết', body: 'Classic Milk Tea', tag: 'fixture', recipient }) },
+    data: { json: () => ({ title: 'Sắp hết', body: 'Classic Milk Tea · Cả hai tiệm', tag: 'fixture', recipient }) },
     waitUntil: (value: Promise<unknown>) => { lifetime = value },
   })
   await lifetime
@@ -39,9 +39,15 @@ async function receive(recipient: string | undefined, enrollment: Enrollment) {
 }
 
 test('late encrypted push content belongs to the active enrolled account only', async () => {
-  expect(await receive('manager-a', { actorId: 'manager-a', enrolledFor: 'manager-a' })).toEqual(['Sắp hết'])
+  expect(await receive('manager-a', { actorId: 'manager-a', enrolledFor: 'manager-a' }))
+    .toEqual([{ title: 'Sắp hết', body: 'Classic Milk Tea · Cả hai tiệm' }])
   expect(await receive('manager-a', { actorId: 'manager-b', enrolledFor: 'manager-b' })).toEqual([])
   expect(await receive('manager-a', { actorId: 'manager-a', enrolledFor: null })).toEqual([])
   expect(await receive('manager-a', undefined)).toEqual([])
   expect(await receive(undefined, { actorId: 'manager-a', enrolledFor: 'manager-a' })).toEqual([])
+})
+
+test('the closed app uses the language saved on the receiving device', async () => {
+  expect(await receive('manager-a', { actorId: 'manager-a', enrolledFor: 'manager-a' }, 'en'))
+    .toEqual([{ title: 'Low stock', body: 'Classic Milk Tea · Both stores' }])
 })

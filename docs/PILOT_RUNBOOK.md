@@ -37,6 +37,7 @@ Build the reviewed Git commit with HTTPS backend settings, then record the sourc
 ## Physical pilot checks
 
 - Install the PWA using Chrome on the store Android phone and Safari on an iPhone if used. Verify the login, store switch, layout, draft recovery and signed-out access.
+- Switch VI and EN with a count entry in progress, and verify that values survive navigation and reload. Confirm the timestamps use Georgia time on a phone configured for another timezone. Start a count before midnight and open a new count afterward. Verify both business dates.
 - Use [the print calibration](../tests/fixtures/print-calibration.md) with the actual phone and Chowbus printer. The starting profile is 2.25 × 1.25 inches. Verify the media and Android service. Record one physical label, readable Vietnamese text, item, maker, amount, dates and jar reference.
 - Enable notifications on the manager's actual phone. Receive a Duluth low alert with the PWA closed, deliver a replenishment, and observe the next threshold crossing after recovery. Check the combined rule and expired-jar alert. Verify the lock screen displays the intended content.
 - Execute count, prep, delivery, reconciliation and expiry scenarios in isolated synthetic data. Measure a 100-line count submission on store Wi-Fi with five concurrent users against the proposed two-second p95 target.

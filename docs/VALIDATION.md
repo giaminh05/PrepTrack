@@ -86,3 +86,10 @@ The reviewed work uses the `feat/preptrack-mvp` worktree based on the Phase 0 ma
 Independent review covered `8a2ef7e`. Local regression checks verified the resulting changes. Revision and timestamp checks protect count and delivery corrections. A confirmed late delivery can move an expired jar while preserving its exclusion from usable stock. Open work and unresolved reports remain available after recent history fills. Jar actions retain their request ID through a reload. Membership revocation disables push enrollment, and the service worker checks the active enrolled account before displaying content. The final branch still needs exact-head GitHub CI and pilot verification.
 
 The Supabase CLI could not create its configuration in the protected Cloud home directory. Docker PostgreSQL and the isolated Deno checker verified schema behavior and Edge code. The approved Supabase target, actual Android and Chowbus printing, and app-closed phone notification reception require the [pilot checks](PILOT_RUNBOOK.md).
+
+## Bilingual and Georgia-time verification
+
+- `npm run check:app` passed ESLint, TypeScript, five unit tests, and the production build. Tests cover the Georgia date boundary under EST and EDT and the receiving device's notification language.
+- Ten Chromium mobile tests passed. A browser set to Asia/Bangkok showed Georgia time. Switching languages preserved a count draft through reload, and the label used English print fields when selected. A failed background refresh at Georgia midnight preserved the old count and its original date when submitted.
+- The full PostgreSQL 17 suite passed all thirteen SQL scenarios and concurrent delivery retries. Both stores observed the asserted Georgia midnight boundaries. The English preview preserves the same size and dates as the Vietnamese label.
+- Independent code review found that an automatic day refresh could hide drafts and that a failed background read could reset open forms. The matching browser regression passed after the fixes. The product branch remains subject to GitHub CI and store-device checks before release.

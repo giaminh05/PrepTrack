@@ -9,6 +9,10 @@ declare
   jar uuid;
   stock_row prep.stock;
 begin
+  assert prep.business_date('norcross','2026-07-09T03:59:59Z')='2026-07-08'::date, 'Norcross before midnight in EDT';
+  assert prep.business_date('duluth','2026-07-09T04:00:00Z')='2026-07-09'::date, 'Duluth at midnight in EDT';
+  assert prep.business_date('norcross','2026-12-09T04:59:59Z')='2026-12-08'::date, 'Norcross before midnight in EST';
+  assert prep.business_date('duluth','2026-12-09T05:00:00Z')='2026-12-09'::date, 'Duluth at midnight in EST';
   result := public.preptrack_command(actor,operation,'finish_prep',body);
   assert result #>> '{value,jars,0,useBy}' = '2026-12-02', 'date plus seven';
   assert result #>> '{value,jars,1,useBy}' = '2026-12-02', 'same batch date';

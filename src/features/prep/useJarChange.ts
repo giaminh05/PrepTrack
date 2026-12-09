@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { invoke, RequestError } from '../../data/api'
+import { errorKey, invoke, RequestError } from '../../data/api'
 import { readDevice, updateDevice } from '../../data/deviceStore'
+import { useLocale } from '../../locale'
+import type { MessageKey } from '../../messages'
 
 export type JarChange = {
   requestId: string
@@ -10,10 +12,11 @@ export type JarChange = {
 }
 
 export function useJarChange(actorId: string, storeId: string, confirmed: () => void) {
+  const { t } = useLocale()
   const key = 'jar-action:' + actorId + ':' + storeId
   const [pending, setPending] = useState<JarChange | null>()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<MessageKey | ''>('')
   const running = useRef(false)
 
   useEffect(() => {
@@ -21,7 +24,7 @@ export function useJarChange(actorId: string, storeId: string, confirmed: () => 
     void readDevice<JarChange>(key).then(saved => {
       if (mounted) setPending(saved ?? null)
     }).catch(() => {
-      if (mounted) setError('Chưa mở được hồ sơ xử lý hũ trên thiết bị. Hãy tải lại PrepTrack.')
+      if (mounted) setError('deviceReadFailed')
     })
     return () => { mounted = false }
   }, [key])
@@ -52,12 +55,12 @@ export function useJarChange(actorId: string, storeId: string, confirmed: () => 
       await clear(stored)
       confirmed()
     } catch (reason) {
-      setError(reason instanceof RequestError ? reason.message : 'Chưa xác nhận đã lưu trên thiết bị. Hãy thử lại.')
+      setError(errorKey(reason, reason instanceof RequestError ? 'unconfirmed' : 'deviceSaveFailed'))
     } finally {
       running.current = false
       setBusy(false)
     }
   }
 
-  return { pending, busy, error, submit }
+  return { pending, busy, error: error && t(error), submit }
 }

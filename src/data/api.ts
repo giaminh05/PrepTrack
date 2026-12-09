@@ -1,17 +1,21 @@
 import { authClient, publishableKey, supabaseUrl } from '../auth/session'
 import type { ApiResult } from '../../supabase/functions/_shared/contracts'
+import type { MessageKey } from '../messages'
 
-const messages: Record<string, string> = {
-  auth: 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.',
-  permission: 'Tài khoản chưa có quyền thực hiện thao tác này.',
-  conflict: 'Dữ liệu đã thay đổi. Hãy tải lại và kiểm tra phiếu.',
-  input: 'Hãy kiểm tra chi nhánh, số lượng, đơn vị và thông tin đã nhập.',
-  size: 'Phiếu quá dài. Hãy chia thành nhiều phiếu.',
+const messages: Record<string, MessageKey> = {
+  auth: 'authError', permission: 'permissionError', conflict: 'conflictError',
+  input: 'inputError', size: 'tooLarge',
+  pushUnsupported: 'pushUnsupported', pushPermission: 'pushPermission', pushRegistration: 'pushRegistration',
+  pushKeys: 'pushKeys', pushSessionChanged: 'pushSessionChanged',
 }
 export class RequestError extends Error {
   constructor(public readonly code: string) {
-    super(messages[code] ?? 'Chưa xác nhận đã lưu. Hãy kiểm tra mạng và thử lại.')
+    super(code)
   }
+}
+
+export function errorKey(error: unknown, fallback: MessageKey = 'unconfirmed'): MessageKey {
+  return error instanceof RequestError && Object.hasOwn(messages, error.code) ? messages[error.code] : fallback
 }
 
 export async function invoke<T>(

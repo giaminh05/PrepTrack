@@ -1,9 +1,9 @@
 export const views = [
-  { id: 'inventory', label: 'Tồn kho', symbol: '▤' },
-  { id: 'count', label: 'Kiểm kê', symbol: '☑' },
-  { id: 'prep', label: 'Làm mẻ', symbol: '◉' },
-  { id: 'transfer', label: 'Giao hàng', symbol: '⇄' },
-  { id: 'alerts', label: 'Cảnh báo', symbol: '◇' },
+  { id: 'inventory', symbol: '▤' },
+  { id: 'count', symbol: '☑' },
+  { id: 'prep', symbol: '◉' },
+  { id: 'transfer', symbol: '⇄' },
+  { id: 'alerts', symbol: '◇' },
 ] as const
 export type View = typeof views[number]['id']
 

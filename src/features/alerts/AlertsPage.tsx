@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Actor, Inventory } from '../../../supabase/functions/_shared/contracts'
-import { localTime, quantityLabel, unitLabel } from '../../data/values'
+import { errorKey } from '../../data/api'
+import { useLocale } from '../../locale'
+import type { MessageKey } from '../../messages'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import { disableDevicePush, enableDevicePush } from './pushSubscriptions'
 
@@ -9,16 +11,17 @@ type Rule = { itemId: string; itemName: string; scope: string; amount: string; u
 type Event = { id: string; itemName: string; scope: string; quantity: string; unit: string; openedAt: string; closedAt: string | null }
 type Issue = { id: string; itemName: string; storeId: string; kind: string; reason: string; actor: string; quantity: string | null; unit: string; createdAt: string }
 type AlertData = { rules: Rule[]; alerts: Event[]; issues: Issue[] }
-const scopeName = (scope: string) => scope === 'combined' ? 'Cả hai tiệm' : scope === 'duluth' ? 'Duluth' : 'Norcross'
 
 function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventory }) {
+  const { t, time, unit, amount, record } = useLocale()
+  const scopeName = (scope: string) => scope === 'combined' ? t('bothStores') : scope === 'duluth' ? 'Duluth' : 'Norcross'
   const data = useQuery<AlertData>('read_alerts', actor.id)
   const [itemId, setItemId] = useState(inventory.items[0]?.id ?? '')
   const item = inventory.items.find(entry => entry.id === itemId)
   const [scope, setScope] = useState('norcross')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<MessageKey | ''>('')
   const [pushBusy, setPushBusy] = useState(false)
-  const [pushError, setPushError] = useState('')
+  const [pushError, setPushError] = useState<MessageKey | ''>('')
   const { post, busy, error } = useMutation()
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -28,7 +31,7 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
     const values = new FormData(form)
     const value = String(values.get('amount')).trim().replace(',', '.')
     const result = await post('set_threshold', { itemId, scope, quantity: { value, unitId: item.unit } })
-    if (result) { setNotice('Đã lưu ngưỡng.'); data.reload() }
+    if (result) { setNotice('thresholdSaved'); data.reload() }
   }
   async function managePush(enable: boolean) {
     setPushBusy(true)
@@ -36,61 +39,62 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
     try {
       if (enable) await enableDevicePush(actor.id)
       else await disableDevicePush(actor.id)
-      setNotice(enable ? 'Đã bật thông báo cho thiết bị.' : 'Đã tắt thông báo cho thiết bị.')
+      setNotice(enable ? 'pushEnabled' : 'pushDisabled')
     } catch (failure) {
-      setPushError(failure instanceof Error ? failure.message : 'Chưa cập nhật được thông báo.')
+      setPushError(errorKey(failure, 'pushFailed'))
     } finally { setPushBusy(false) }
   }
 
   return <>
-    <h1>Cảnh báo</h1>
-    {notice && <p className="notice" role="status">{notice}</p>}
+    <h1>{t('alerts')}</h1>
+    {notice && <p className="notice" role="status">{t(notice)}</p>}
     {data.error && <p className="error" role="alert">{data.error}</p>}
     <section className="panel">
-      <h2>Thông báo trên điện thoại</h2>
+      <h2>{t('phoneNotifications')}</h2>
       <div className="button-row">
-        <button disabled={pushBusy} onClick={() => void managePush(true)}>Bật thông báo</button>
-        <button className="secondary" disabled={pushBusy} onClick={() => void managePush(false)}>Tắt trên thiết bị này</button>
+        <button disabled={pushBusy} onClick={() => void managePush(true)}>{t('enablePush')}</button>
+        <button className="secondary" disabled={pushBusy} onClick={() => void managePush(false)}>{t('disablePush')}</button>
       </div>
-      {pushError && <p className="error" role="alert">{pushError}</p>}
+      {pushError && <p className="error" role="alert">{t(pushError)}</p>}
     </section>
     <form className="panel" onSubmit={save}>
-      <h2>Ngưỡng sắp hết</h2>
-      <label>Món<select value={itemId} onChange={event => setItemId(event.target.value)}>
+      <h2>{t('threshold')}</h2>
+      <label>{t('item')}<select value={itemId} onChange={event => setItemId(event.target.value)}>
         {inventory.items.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
       <div className="form-grid">
-        <label>Phạm vi<select value={scope} onChange={event => setScope(event.target.value)}>
-          <option value="norcross">Norcross</option><option value="duluth">Duluth</option><option value="combined">Cả hai tiệm</option>
+        <label>{t('scope')}<select value={scope} onChange={event => setScope(event.target.value)}>
+          <option value="norcross">Norcross</option><option value="duluth">Duluth</option><option value="combined">{t('bothStores')}</option>
         </select></label>
-        <label>Ngưỡng sắp hết ({unitLabel(item?.unit ?? '')})
-          <input aria-label="Ngưỡng sắp hết" key={itemId + ':' + scope} name="amount" inputMode="decimal" required
+        <label>{t('threshold')} ({unit(item?.unit ?? '')})
+          <input aria-label={t('threshold')} key={itemId + ':' + scope} name="amount" inputMode="decimal" required
             defaultValue={data.value?.rules.find(rule => rule.itemId === itemId && rule.scope === scope)?.amount ?? ''} />
         </label>
       </div>
-      <button disabled={busy || !item}>Lưu ngưỡng</button>
+      <button disabled={busy || !item}>{t('saveThreshold')}</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
-    <section className="stack"><h2>Món cần bổ sung</h2>
-      {data.value?.alerts.length === 0 && <p className="muted">Chưa có cảnh báo sắp hết.</p>}
+    <section className="stack"><h2>{t('replenish')}</h2>
+      {data.value?.alerts.length === 0 && <p className="muted">{t('noLowStock')}</p>}
       {data.value?.alerts.map(alert => <article className="panel" key={alert.id}>
         <div className="item-title"><strong>{alert.itemName} · {scopeName(alert.scope)}</strong>
-          <span className={'status' + (alert.closedAt ? '' : ' status-warn')}>{alert.closedAt ? 'Đã phục hồi' : 'Sắp hết'}</span></div>
-        <small>{quantityLabel(alert.quantity,alert.unit)} khi báo · {localTime(alert.openedAt, inventory.stores[0]?.timezone ?? 'UTC')}</small>
+          <span className={'status' + (alert.closedAt ? '' : ' status-warn')}>{t(alert.closedAt ? 'recovered' : 'low')}</span></div>
+        <small>{t('atAlert', { amount: amount(alert.quantity, alert.unit) })} · {time(alert.openedAt)}</small>
       </article>)}
     </section>
-    <section className="stack"><h2>Xử lý hũ</h2>
-      {data.value?.issues.length === 0 && <p className="muted">Chưa có ghi nhận xử lý hũ.</p>}
+    <section className="stack"><h2>{t('jarActions')}</h2>
+      {data.value?.issues.length === 0 && <p className="muted">{t('noJarActions')}</p>}
       {data.value?.issues.map(issue => <article className="panel" key={issue.id}>
         <div className="item-title"><strong>{issue.itemName} · {scopeName(issue.storeId)}</strong>
-          <span className="status">{issue.kind === 'expired_disposed' ? 'Đã bỏ' : issue.kind === 'resolved' ? 'Đã xử lý' : 'Cần kiểm tra'}</span></div>
-        <small>{issue.actor} · {localTime(issue.createdAt,inventory.stores[0]?.timezone ?? 'UTC')}
-          {issue.quantity && ' · ' + quantityLabel(issue.quantity,issue.unit)}</small>
-        <p>{issue.reason}</p>
+          <span className="status">{t(issue.kind === 'expired_disposed' ? 'discarded' : issue.kind === 'resolved' ? 'resolved' : 'needsReview')}</span></div>
+        <small>{issue.actor} · {time(issue.createdAt)}
+          {issue.quantity && ' · ' + amount(issue.quantity, issue.unit)}</small>
+        <p>{record(issue.reason)}</p>
       </article>)}
     </section>
   </>
 }
 export default function AlertsPage({ actor, inventory }: { actor: Actor; inventory: Inventory }) {
+  const { t } = useLocale()
   return actor.role === 'manager' ? <ManagerAlerts actor={actor} inventory={inventory} /> :
-    <><h1>Cảnh báo</h1><p className="panel">Quản lý phụ trách cấu hình và nhận cảnh báo.</p></>
+    <><h1>{t('alerts')}</h1><p className="panel">{t('managerAlerts')}</p></>
 }

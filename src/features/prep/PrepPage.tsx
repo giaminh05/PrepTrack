@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Inventory, JarLabel as Label, StockRow, Store, UserContext } from '../../../supabase/functions/_shared/contracts'
-import { labelDate, quantityLabel, unitLabel } from '../../data/values'
+import { useLocale } from '../../locale'
+import type { MessageKey } from '../../messages'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import JarLabel from './JarLabel'
 import { useJarChange, type JarChange } from './useJarChange'
@@ -10,6 +11,7 @@ type Job = { id: string; itemId: string; itemName: string; assignedTo: string; p
 const decimal = (value: FormDataEntryValue | null) => String(value ?? '').trim().replace(',', '.')
 
 function Assignment({ context, inventory, done }: { context: UserContext; inventory: Inventory; done: () => void }) {
+  const { t, unit } = useLocale()
   const items = inventory.items.filter(item => item.prep)
   const [selected, setSelected] = useState(items[0]?.id ?? '')
   const item = items.find(entry => entry.id === selected)
@@ -24,15 +26,15 @@ function Assignment({ context, inventory, done }: { context: UserContext; invent
     if (result) { handle.reset(); done() }
   }
   return <details className="panel">
-    <summary>Phân công chuẩn bị</summary>
+    <summary>{t('assignPrep')}</summary>
     <form className="stack" onSubmit={submit}>
-      <label>Món cần làm<select value={selected} onChange={event => setSelected(event.target.value)}>
+      <label>{t('prepItem')}<select value={selected} onChange={event => setSelected(event.target.value)}>
         {items.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
-      <label>Người phụ trách<select name="staff" required>
+      <label>{t('assignee')}<select name="staff" required>
         {context.staff.filter(member => member.stores.includes('norcross')).map(member =>
           <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
-      <label>Lượng cần làm ({unitLabel(item.unit)})<input name="quantity" inputMode="decimal" required /></label>
-      <button disabled={busy}>Giao việc</button>{error && <p className="error" role="alert">{error}</p>}
+      <label>{t('prepAmount', { unit: unit(item.unit) })}<input name="quantity" inputMode="decimal" required /></label>
+      <button disabled={busy}>{t('assign')}</button>{error && <p className="error" role="alert">{error}</p>}
     </form>
   </details>
 }
@@ -40,6 +42,7 @@ function Assignment({ context, inventory, done }: { context: UserContext; invent
 function BatchForm({ inventory, store, jobs, manager, done }: {
   inventory: Inventory; store: Store; jobs: Job[]; manager: boolean; done: (labels: Label[]) => void
 }) {
+  const { t, unit, area: areaName } = useLocale()
   const items = inventory.items.filter(item => item.prep)
   const [jobId, setJobId] = useState(manager ? '' : jobs[0]?.id ?? '')
   const [itemId, setItemId] = useState(items[0]?.id ?? '')
@@ -48,7 +51,7 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
   const chosen = items.find(item => item.id === (job?.itemId ?? itemId))
   const areas = inventory.areas.filter(area => area.storeId === store.id)
   const { post, busy, error } = useMutation()
-  if (!chosen || !manager && !job) return <p className="muted">Chưa có việc prep được giao.</p>
+  if (!chosen || !manager && !job) return <p className="muted">{t('noAssignment')}</p>
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -60,24 +63,24 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
     if (result) { form.reset(); setJobId(''); setRows(1); done(result.value.jars) }
   }
   return <form className="panel" onSubmit={submit}>
-    <h2>Ghi mẻ mới</h2>
-    {jobs.length > 0 && <label>Việc đã giao<select value={jobId} onChange={event => setJobId(event.target.value)}>
-      {manager && <option value="">Tự làm một mẻ</option>}
+    <h2>{t('newBatch')}</h2>
+    {jobs.length > 0 && <label>{t('assignedWork')}<select value={jobId} onChange={event => setJobId(event.target.value)}>
+      {manager && <option value="">{t('selfPrep')}</option>}
       {jobs.map(entry => <option key={entry.id} value={entry.id}>{entry.itemName} · {entry.assignedTo}</option>)}</select></label>}
-    {!job && <label>Món<select value={itemId} onChange={event => setItemId(event.target.value)}>
+    {!job && <label>{t('item')}<select value={itemId} onChange={event => setItemId(event.target.value)}>
       {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-    <div className="form-grid"><label>Ngày làm<input name="day" type="date" defaultValue={store.today} max={store.today} required /></label>
-      <label>Để tại<select name="area" defaultValue={store.id + '-back'}>
-        {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label></div>
+    <div className="form-grid"><label>{t('preparedOn')}<input name="day" type="date" defaultValue={store.today} max={store.today} required /></label>
+      <label>{t('place')}<select name="area" defaultValue={store.id + '-back'}>
+        {areas.map(area => <option key={area.id} value={area.id}>{areaName(area.name)}</option>)}</select></label></div>
     {Array.from({ length: rows }, (_, i) => <div className="form-grid" key={i}>
-      <label>Hũ {i + 1} số lượng<input name={'amount' + i} inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,9})?" required /></label>
-      <label>Đơn vị hũ {i + 1}<select key={chosen.id} name={'unit' + i} defaultValue={chosen.unit}>
-        {chosen.units.map(unit => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}</select></label>
+      <label>{t('jarQuantity', { number: i + 1 })}<input name={'amount' + i} inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,9})?" required /></label>
+      <label>{t('jarUnit', { number: i + 1 })}<select key={chosen.id} name={'unit' + i} defaultValue={chosen.unit}>
+        {chosen.units.map(unitId => <option key={unitId} value={unitId}>{unit(unitId)}</option>)}</select></label>
     </div>)}
     <div className="button-row">
-      <button type="button" className="secondary" disabled={rows >= 60 || busy} onClick={() => setRows(rows + 1)}>Thêm hũ</button>
-      {rows > 1 && <button type="button" className="secondary" disabled={busy} onClick={() => setRows(rows - 1)}>Bỏ dòng cuối</button>}
-      <button disabled={busy}>Lưu mẻ</button>
+      <button type="button" className="secondary" disabled={rows >= 60 || busy} onClick={() => setRows(rows + 1)}>{t('addJar')}</button>
+      {rows > 1 && <button type="button" className="secondary" disabled={busy} onClick={() => setRows(rows - 1)}>{t('removeLast')}</button>}
+      <button disabled={busy}>{t('saveBatch')}</button>
     </div>
     {error && <p className="error" role="alert">{error}</p>}
   </form>
@@ -87,6 +90,7 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
   row: StockRow; store: Store; unit: string; manager: boolean; disabled: boolean
   submit: (change: JarChange) => Promise<void>
 }) {
+  const { t, unit: unitName } = useLocale()
   const label = row.label!
   const expired = label.useBy && label.useBy < store.today && !label.needsReview
   const [mode, setMode] = useState<'report' | 'dispose' | 'verify' | ''>('')
@@ -109,20 +113,20 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
   }
   return <>
     <div className="button-row">
-      {expired && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>Đã bỏ hũ</button>}
-      {!label.needsReview && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('report')}>Cần kiểm tra</button>}
+      {expired && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>{t('jarDiscarded')}</button>}
+      {!label.needsReview && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('report')}>{t('needsReview')}</button>}
       {label.needsReview && manager && <>
-        <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('verify')}>Xác minh tem</button>
-        <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>Ghi bỏ hũ</button></>}
+        <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('verify')}>{t('verifyLabel')}</button>
+        <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>{t('discardJar')}</button></>}
     </div>
     {mode && <form className="stack" onSubmit={save}>
       {mode === 'verify' && <div className="form-grid">
-        <label>Ngày làm đã xác minh<input name="made" type="date" defaultValue={label.preparedOn ?? ''} required /></label>
-        <label>Hạn dùng đã xác minh<input name="expiry" type="date" defaultValue={label.useBy ?? ''} required /></label>
+        <label>{t('verifiedPrepDate')}<input name="made" type="date" defaultValue={label.preparedOn ?? ''} required /></label>
+        <label>{t('verifiedUseBy')}<input name="expiry" type="date" defaultValue={label.useBy ?? ''} required /></label>
       </div>}
-      {mode === 'dispose' && <label>Lượng thực bỏ ({unitLabel(unit)})<input name="quantity" inputMode="decimal" defaultValue={row.quantity} required /></label>}
-      <label>Lý do<input name="reason" defaultValue={expired && mode === 'dispose' ? 'Hết hạn' : ''} required maxLength={300} /></label>
-      <div className="button-row"><button disabled={disabled}>Xác nhận</button><button type="button" className="secondary" onClick={() => setMode('')}>Hủy</button></div>
+      {mode === 'dispose' && <label>{t('discardedAmount', { unit: unitName(unit) })}<input name="quantity" inputMode="decimal" defaultValue={row.quantity} required /></label>}
+      <label>{t('reason')}<input name="reason" defaultValue={expired && mode === 'dispose' ? t('expiredReason') : ''} required maxLength={300} /></label>
+      <div className="button-row"><button disabled={disabled}>{t('confirm')}</button><button type="button" className="secondary" onClick={() => setMode('')}>{t('cancel')}</button></div>
     </form>}
   </>
 }
@@ -130,40 +134,41 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
 export default function PrepPage({ context, inventory, store, refresh }: {
   context: UserContext; inventory: Inventory; store: Store; refresh: () => void
 }) {
+  const { t, date, amount } = useLocale()
   const jobs = useQuery<Job[]>('read_prep', context.actor.id)
   const [label, setLabel] = useState<Label | null>(null)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<MessageKey | ''>('')
   const manager = context.actor.role === 'manager'
-  const jarChange = useJarChange(context.actor.id, store.id, () => { setMessage('Đã ghi nhận xử lý hũ.'); refresh() })
+  const jarChange = useJarChange(context.actor.id, store.id, () => { setMessage('jarSaved'); refresh() })
   const pending = jarChange.pending
   const jars = inventory.stock.filter(row => row.storeId === store.id && row.label && Number(row.quantity) > 0)
   const activeJobs = (jobs.value ?? []).filter(job => !job.completedAt)
 
   return <>
-    <div className="page-heading"><div><h1>Làm mẻ</h1><p className="muted">{store.name}</p></div></div>
-    {message && <p className="notice" role="status">{message}</p>}
+    <div className="page-heading"><div><h1>{t('prep')}</h1><p className="muted">{store.name}</p></div></div>
+    {message && <p className="notice" role="status">{t(message)}</p>}
     {pending && <div className="notice">
-      <span>Hũ {pending.jarRef} · đang chờ xác nhận</span>
-      <button disabled={jarChange.busy} onClick={() => void jarChange.submit(pending)}>Thử gửi lại</button>
+      <span>{t('jarPending', { ref: pending.jarRef })}</span>
+      <button disabled={jarChange.busy} onClick={() => void jarChange.submit(pending)}>{t('retrySend')}</button>
     </div>}
     {jarChange.error && <p className="error" role="alert">{jarChange.error}</p>}
     {jobs.error && <p className="error" role="alert">{jobs.error}</p>}
     {store.id === 'norcross' && <>
-      {manager && <Assignment context={context} inventory={inventory} done={() => { jobs.reload(); setMessage('Đã phân công chuẩn bị.') }} />}
+      {manager && <Assignment context={context} inventory={inventory} done={() => { jobs.reload(); setMessage('assigned') }} />}
       <BatchForm key={activeJobs.map(job => job.id).join(':')} manager={manager} jobs={activeJobs} store={store} inventory={inventory}
-        done={labels => { setLabel(labels[0] ?? null); setMessage('Đã lưu mẻ.'); jobs.reload(); refresh() }} />
+        done={labels => { setLabel(labels[0] ?? null); setMessage('batchSaved'); jobs.reload(); refresh() }} />
     </>}
-    <section className="stack"><h2>Hũ đang có tại {store.name}</h2>
-      {jars.length === 0 && <p className="muted">Chưa có hũ đang lưu.</p>}
+    <section className="stack"><h2>{t('storeJars', { store: store.name })}</h2>
+      {jars.length === 0 && <p className="muted">{t('noJars')}</p>}
       {jars.map(row => {
         const item = inventory.items.find(value => value.id === row.itemId)
         if (!item || !row.label) return null
         const tag = row.label
-        const status = tag.needsReview ? 'Cần kiểm tra' : tag.useBy && tag.useBy < store.today ? 'Quá hạn' : 'Còn hạn'
+        const status = tag.needsReview ? 'needsReview' : tag.useBy && tag.useBy < store.today ? 'expired' : 'withinDate'
         return <article className="panel" key={row.id}>
-          <div className="item-title"><strong>{tag.itemName} · {tag.jarRef}</strong><span className={'status' + (status !== 'Còn hạn' ? ' status-warn' : '')}>{status}</span></div>
-          <p>{quantityLabel(row.quantity,item.unit)} · Hạn dùng {labelDate(tag.useBy)}</p>
-          <div className="button-row"><button className="secondary" onClick={() => setLabel(tag)}>Xem tem</button></div>
+          <div className="item-title"><strong>{tag.itemName} · {tag.jarRef}</strong><span className={'status' + (status !== 'withinDate' ? ' status-warn' : '')}>{t(status)}</span></div>
+          <p>{amount(row.quantity, item.unit)} · {t('useBy')} {date(tag.useBy)}</p>
+          <div className="button-row"><button className="secondary" onClick={() => setLabel(tag)}>{t('viewLabel')}</button></div>
           <JarAction row={row} store={store} unit={item.unit} manager={manager}
             disabled={jarChange.busy || pending !== null} submit={jarChange.submit} />
         </article>

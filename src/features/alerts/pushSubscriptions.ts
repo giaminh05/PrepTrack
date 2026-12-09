@@ -1,4 +1,4 @@
-import { invoke } from '../../data/api'
+import { invoke, RequestError } from '../../data/api'
 import { updateDevice } from '../../data/deviceStore'
 
 const publicKey = String(import.meta.env.VITE_PREPTRACK_VAPID_PUBLIC ?? '')
@@ -44,23 +44,23 @@ export async function clearPushEnrollment(actorId: string) {
 
 export async function enableDevicePush(actorId: string) {
   if (!publicKey || !('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) {
-    throw new Error('Thiết bị hoặc cấu hình hiện tại chưa hỗ trợ thông báo.')
+    throw new RequestError('pushUnsupported')
   }
-  if (await Notification.requestPermission() !== 'granted') throw new Error('Hãy cho phép PrepTrack gửi thông báo trên thiết bị.')
+  if (await Notification.requestPermission() !== 'granted') throw new RequestError('pushPermission')
   const registration = await navigator.serviceWorker.getRegistration()
-  if (!registration?.active) throw new Error('Hãy mở lại PrepTrack để hoàn tất cài đặt thông báo.')
+  if (!registration?.active) throw new RequestError('pushRegistration')
   const existing = await registration.pushManager.getSubscription()
   const subscription = existing ?? await registration.pushManager.subscribe({
     userVisibleOnly: true, applicationServerKey: decodeKey(publicKey),
   })
   const keys = subscription.toJSON().keys
-  if (!keys?.p256dh || !keys.auth) throw new Error('Thiết bị chưa cung cấp được khóa nhận thông báo.')
+  if (!keys?.p256dh || !keys.auth) throw new RequestError('pushKeys')
   try {
     await invoke('register_push', { endpoint: subscription.endpoint, p256dh: keys.p256dh, auth: keys.auth },
       crypto.randomUUID(), undefined, actorId)
     const state = await updateDevice<DevicePush>(pushKey, current =>
       current?.actorId === actorId ? { actorId, enrolledFor: actorId } : current)
-    if (state?.enrolledFor !== actorId) throw new Error('Phiên đăng nhập đã thay đổi. Hãy bật thông báo lại.')
+    if (state?.enrolledFor !== actorId) throw new RequestError('pushSessionChanged')
   } catch (error) {
     if (!existing) await subscription.unsubscribe().catch(() => undefined)
     throw error
