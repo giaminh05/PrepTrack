@@ -12,9 +12,11 @@ Norcross and Duluth use `America/New_York` for business dates and timestamps. A 
 
 The owner requested an easier phone interface on December 9, 2026. Staff can filter inventory by store, item name, and low stock, then start a count at the selected store. Counting starts with one item category open. The form shows progress, supports filtering to uncounted entries, and accepts an explicit zero. It retains entries when filters, language, or pages change. Invalid entries are revealed and focused before the form is sent.
 
+Normal navigation changes views in the current document. The browser Back and Forward buttons restore the view and store from the URL. Views share recent inventory for the signed-in account and revalidate in the background when older stock is shown on navigation or return to the app. The first quantity field fits above the navigation dock on a 320 × 568 px phone layout with filters closed. Staff can open the location and uncounted-line filters as needed.
+
 Support Android and iPhone with the same installable PWA and one light theme. The owner identified The Bếp Norcross Reservations as a visual reference. PrepTrack uses its cream background and green accents.
 
-When staff save a batch, the print preview lets them move through each saved jar. Each print action uses the selected jar's quantity, preparer, preparation date, and use-by date on one label. The delivery screen surfaces active trips ahead of history and shows the recorded amount when the courier finishes a trip.
+Managers can start a batch while assignments load. The arrival of the assignment list preserves the current batch entries. When staff save a batch, the print preview lets them move through each saved jar. Each print action uses the selected jar's quantity, preparer, preparation date, and use-by date on one label. The delivery screen surfaces active trips ahead of history and shows the recorded amount when the courier finishes a trip.
 
 ## Discovery and approval process
 

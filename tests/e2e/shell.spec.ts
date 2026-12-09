@@ -24,7 +24,7 @@ test('the offline fallback defaults to English and keeps a saved Vietnamese pref
   await page.goto('/')
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
   await context.setOffline(true)
-  await page.reload()
+  await page.getByRole('link', { name: 'Prep', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'PrepTrack is offline' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 

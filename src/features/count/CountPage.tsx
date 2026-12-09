@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import type { Actor, Area, Inventory, Item, Store } from '../../../supabase/functions/_shared/contracts'
 import { useLocale } from '../../locale'
 import Icon from '../../components/Icon'
@@ -44,7 +44,12 @@ function CountLine({ line, item, areas, busy, invalid, edit, addJar, remove, foc
       <label>{t('quantity')}<input id={inputId} aria-label={t('itemQuantity', { item: item.name })}
         aria-invalid={invalid || undefined} aria-describedby={invalid ? inputId + '-help' : undefined}
         inputMode="decimal" enterKeyHint="done" value={line.quantity} placeholder="—" disabled={busy} pattern={countQuantityPattern}
-        onKeyDown={event => { if (event.key === 'Enter') event.preventDefault() }}
+        onKeyDown={event => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            event.currentTarget.blur()
+          }
+        }}
         onChange={event => edit({ quantity: event.target.value })} /></label>
       {item.units.length > 1 ? <label>{t('unit')}<select value={line.unitId} disabled={busy}
         onChange={event => edit({ unitId: event.target.value })}>
@@ -112,8 +117,8 @@ function Recount({ line, reload }: { line: Review; reload: () => void }) {
   </form>
 }
 
-export default function CountPage({ actor, inventory, store, refresh }: {
-  actor: Actor; inventory: Inventory; store: Store; refresh: () => void
+export default function CountPage({ actor, inventory, store, refresh, storeSelector, initialFilter }: {
+  actor: Actor; inventory: Inventory; store: Store; refresh: () => void; storeSelector: ReactNode; initialFilter: string
 }) {
   const { t, date, time, area: areaName, category: categoryName, record } = useLocale()
   const key = [actor.id, store.id].join(':')
@@ -121,8 +126,9 @@ export default function CountPage({ actor, inventory, store, refresh }: {
   const [loaded, setLoaded] = useState(false)
   const [saved, setSaved] = useState<MessageKey | ''>('')
   const [message, setMessage] = useState<MessageKey | ''>('')
-  const [filter, setFilter] = useState('')
+  const [filter, setFilter] = useState(initialFilter)
   const [areaFilter, setAreaFilter] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
   const [expandedCategory, selectCategory] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
   const [onlyRemaining, setOnlyRemaining] = useState(false)
@@ -212,8 +218,9 @@ export default function CountPage({ actor, inventory, store, refresh }: {
   const reviewLines = reports.reduce((total, report) => total + report.review.length, 0)
 
   return <>
-    <div className="page-heading">
-      <div><h1>{t('count')}</h1><p className="muted">{store.name} · {date(draft.businessDate)}</p></div>
+    <div className="page-heading count-heading">
+      <div><h1>{t('count')}</h1><p className="muted">{date(draft.businessDate)}</p></div>
+      {storeSelector}
     </div>
     <div className="count-view-switch">
       <div className="segments" role="group" aria-label={t('count')}>
@@ -228,6 +235,7 @@ export default function CountPage({ actor, inventory, store, refresh }: {
     </div>
 
     {showHistory ? <section className="stack" aria-label={t('countHistory')}>
+      {history.loading && <p className="muted" role="status">{t('loadingCounts')}</p>}
       {history.error && <p className="error" role="alert">{history.error}</p>}
       {reports.map(report => <article className="panel report-card" key={report.id}>
         <div className="item-title"><strong>{date(report.businessDate)} · {report.actorName}</strong>
@@ -240,7 +248,7 @@ export default function CountPage({ actor, inventory, store, refresh }: {
             reload={() => { history.reload(); refresh() }} />}
         </div>)}
       </article>)}
-      {reports.length === 0 && <p className="panel empty-state">{t('noReports')}</p>}
+      {history.value && reports.length === 0 && <p className="panel empty-state">{t('noReports')}</p>}
     </section> : message ? <div className="notice count-confirmation" role="status">
       <Icon name="check" /><span>{t(message)}</span><button type="button" onClick={() => {
         setDraft(undefined)
@@ -252,7 +260,11 @@ export default function CountPage({ actor, inventory, store, refresh }: {
           <input type="search" aria-label={t('search')} value={filter} placeholder={t('search')}
             onChange={event => setFilter(event.target.value)} />
         </label>
-        <div className="count-filters">
+        <button type="button" className="filter-toggle count-filter-trigger" aria-expanded={showFilters}
+          aria-controls="count-filters" onClick={() => setShowFilters(!showFilters)}>
+          <Icon name="filter" />{areaFilter || onlyRemaining ? t('filtersActive') : t('filters')}
+        </button>
+        <div id="count-filters" className={'count-filters' + (showFilters ? '' : ' count-filters-collapsed')}>
           <label><span>{t('location')}</span><select value={areaFilter} onChange={event => setAreaFilter(event.target.value)}>
             <option value="">{t('locations')}</option>
             {areas.map(area => <option key={area.id} value={area.id}>{areaName(area.name)}</option>)}
@@ -287,7 +299,7 @@ export default function CountPage({ actor, inventory, store, refresh }: {
         </section>
       })}
       {groups.size === 0 && <p className="panel empty-state">{t('noCountMatches')}</p>}
-      <div className="submit-dock">
+      <div className={'submit-dock' + (hasEntries ? '' : ' submit-dock-empty')}>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="panel submit-bar">
           <div className="count-progress">

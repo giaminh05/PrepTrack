@@ -58,3 +58,36 @@ test('a multi-jar batch offers each saved label in the same print dialog', async
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
+
+test('a delayed assignment list keeps the manager’s current batch entries', async ({ page }) => {
+  let release!: () => void
+  const assignments = new Promise<void>(resolve => { release = resolve })
+  await installFixture(page)
+  await page.route('**/__supabase/functions/v1/inventory', async route => {
+    if (route.request().postDataJSON().action !== 'read_prep') return route.fallback()
+    await assignments
+    await route.fulfill({ json: { status: 'committed', value: [{
+      id: 'job-late', itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea', assignedTo: 'Hà mẫu',
+      plannedQuantity: '3', unit: 'L', completedAt: null,
+    }] } })
+  })
+  try {
+    await login(page)
+    await page.getByRole('link', { name: 'Làm mẻ' }).click()
+    await expect(page.getByText('Đang tải việc được giao…')).toBeVisible()
+    await page.getByLabel('Ngày làm', { exact: true }).fill('2026-11-25')
+    const first = page.getByLabel('Hũ 1 số lượng')
+    const second = page.getByLabel('Hũ 2 số lượng')
+    await first.fill('2.75')
+    await page.getByLabel('Đơn vị hũ 1').selectOption('qt')
+    await page.getByRole('button', { name: 'Thêm hũ' }).click()
+    await second.fill('1.5')
+    release()
+    await expect(page.getByRole('heading', { name: 'Việc cần làm' })).toBeVisible()
+    await expect(page.getByLabel('Việc đã giao')).toHaveValue('')
+    await expect(first).toHaveValue('2.75')
+    await expect(second).toHaveValue('1.5')
+    await expect(page.getByLabel('Đơn vị hũ 1')).toHaveValue('qt')
+    await expect(page.getByLabel('Ngày làm', { exact: true })).toHaveValue('2026-11-25')
+  } finally { release() }
+})

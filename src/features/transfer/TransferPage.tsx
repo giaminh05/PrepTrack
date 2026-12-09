@@ -182,6 +182,7 @@ export default function TransferPage({ context, inventory, refresh }: {
     {trips.error && <p role="alert" className="error">{trips.error}</p>}
     <section className="stack">
       <h2>{t('openTrips')}</h2>
+      {trips.loading && <p className="muted" role="status">{t('loadingTrips')}</p>}
       {trips.value && active.length === 0 && <p className="panel empty-state">{t('noOpenTrips')}</p>}
       {active.map(tripCard)}
     </section>

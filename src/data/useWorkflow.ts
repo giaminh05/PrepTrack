@@ -16,7 +16,8 @@ export function useQuery<T>(action: string, scope: string) {
     })
     return () => controller.abort()
   }, [action, revision, scope])
-  return { value: state.value, error: state.error && t(state.error), reload: () => setRevision(value => value + 1) }
+  return { value: state.value, loading: state.value === undefined && !state.error,
+    error: state.error && t(state.error), reload: () => setRevision(value => value + 1) }
 }
 
 export function useMutation() {

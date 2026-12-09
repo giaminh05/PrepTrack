@@ -12,7 +12,7 @@
 | Private security reporting | BLOCKED | Owner establishes verified confidential reporting route before production |
 | Comprehensive secret scanning / SAST | PLANNED | Current check is narrow; assess supported tools, private-repo entitlement and costs after stack selection |
 | Physical mobile verification | PLANNED | Browser automation is insufficient for iOS/Android install/service-worker behavior |
-| Prep entry while assignments load | REPRODUCED | The form can lose an unsaved jar quantity when the delayed assignment list arrives. Address before the physical pilot. See [interface review](VALIDATION.md#english-default-and-interface-review). |
+| Prep entry while assignments load | COMPLETED AND VERIFIED | A delayed assignment response preserves the manager's in-progress jar quantities, unit, and date. See [workflow verification](VALIDATION.md#same-document-navigation-and-prep-entry). |
 | Billing/usage quotas | PLANNED | Connector reports one Free organization and one visible active project. Confirm remaining capacity, authorization and Free hosting limits before use |
 
 Use COMPLETED AND VERIFIED only with recorded evidence; IMPLEMENTED BUT NOT VERIFIED for configurations/procedures not exercised; PLANNED for future work; NOT APPLICABLE with reason; BLOCKED for missing access/input; REQUIRES USER APPROVAL for merge, architecture or release decisions. This document records limitations, not permission to weaken required gates.

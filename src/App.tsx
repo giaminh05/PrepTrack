@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent, MouseEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Inventory, UserContext } from '../supabase/functions/_shared/contracts'
 import { activeView, appRoute, views } from './navigation'
@@ -17,9 +17,10 @@ const CountPage = lazy(() => import('./features/count/CountPage'))
 const PrepPage = lazy(() => import('./features/prep/PrepPage'))
 const TransferPage = lazy(() => import('./features/transfer/TransferPage'))
 const AlertsPage = lazy(() => import('./features/alerts/AlertsPage'))
+const stockRefreshInterval = 30_000
 
 function Brand({ className = '' }: { className?: string }) {
-  return <a className={'brand ' + className} href="/">
+  return <a className={'brand ' + className} href="/" data-app-link>
     <img src="/icon-192.png" alt="" /><span>PrepTrack</span>
   </a>
 }
@@ -64,10 +65,45 @@ export default function App() {
   const [data, setData] = useState<{ context: UserContext; inventory: Inventory } | null>(null)
   const [error, setError] = useState<MessageKey | ''>('')
   const [revision, setRevision] = useState(0)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [search, setSearch] = useState(() => location.search)
+  const lastRead = useRef<{ actorId: string; startedAt: number } | null>(null)
+  const focusMain = useRef(false)
+  const main = useRef<HTMLElement>(null)
   const currentId = session?.user.id
-  const view = activeView(location.search)
+  const view = activeView(search)
   const refresh = useCallback(() => setRevision(prev => prev + 1), [])
+  const refreshIfStale = useCallback(() => {
+    const read = lastRead.current
+    if (read && read.actorId === currentId && Date.now() - read.startedAt >= stockRefreshInterval) refresh()
+  }, [currentId, refresh])
+
+  useEffect(() => {
+    function restoreRoute() {
+      setSearch(location.search)
+      refreshIfStale()
+    }
+    window.addEventListener('popstate', restoreRoute)
+    return () => window.removeEventListener('popstate', restoreRoute)
+  }, [refreshIfStale])
+  useEffect(() => {
+    if (!focusMain.current) return
+    focusMain.current = false
+    window.scrollTo(0, 0)
+    main.current?.focus({ preventScroll: true })
+  }, [search])
+
+  function followAppLink(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-app-link]') : null
+    if (!link || link.target || link.origin !== location.origin || link.pathname !== location.pathname || link.hash) return
+    if (!navigator.onLine) return // Let the service worker serve the offline recovery page.
+    event.preventDefault()
+    if (link.search === location.search) { window.scrollTo(0, 0); return }
+    history.pushState(null, '', link.href)
+    focusMain.current = true
+    startTransition(() => setSearch(link.search))
+    refreshIfStale()
+  }
 
   useEffect(() => registerWorker(activate => setUpdate(() => activate)), [])
   useEffect(() => {
@@ -75,19 +111,23 @@ export default function App() {
     let day = georgiaDay()
     function checkDay() {
       const today = georgiaDay()
-      if (today === day) return
+      if (today === day) return false
       day = today
       refresh()
+      return true
     }
-    const timer = window.setInterval(checkDay, 30_000)
-    window.addEventListener('focus', checkDay)
-    document.addEventListener('visibilitychange', checkDay)
+    function onResume() {
+      if (document.visibilityState === 'visible' && !checkDay()) refreshIfStale()
+    }
+    const timer = window.setInterval(checkDay, stockRefreshInterval)
+    window.addEventListener('focus', onResume)
+    document.addEventListener('visibilitychange', onResume)
     return () => {
       window.clearInterval(timer)
-      window.removeEventListener('focus', checkDay)
-      document.removeEventListener('visibilitychange', checkDay)
+      window.removeEventListener('focus', onResume)
+      document.removeEventListener('visibilitychange', onResume)
     }
-  }, [currentId, refresh])
+  }, [currentId, refresh, refreshIfStale])
   useEffect(() => {
     if (!authClient) return
     let latest = 0
@@ -102,9 +142,10 @@ export default function App() {
   useEffect(() => {
     if (!currentId) return
     const controller = new AbortController()
+    lastRead.current = { actorId: currentId, startedAt: Date.now() }
     void Promise.all([
-      invoke<UserContext>('read_context', {}, undefined, controller.signal),
-      invoke<Inventory>('read_inventory', {}, undefined, controller.signal),
+      invoke<UserContext>('read_context', {}, undefined, controller.signal, currentId),
+      invoke<Inventory>('read_inventory', {}, undefined, controller.signal, currentId),
     ]).then(([context, inventory]) => {
       if (controller.signal.aborted) return
       if (context.value.actor.role !== 'manager') void clearPushEnrollment(currentId).catch(() => undefined)
@@ -125,12 +166,27 @@ export default function App() {
   const activeData = currentId && data?.context.actor.id === currentId ? data : null
   const allowedStores = activeData?.inventory.stores.filter(store => activeData.context.actor.stores.includes(store.id)) ?? []
   const savedStore = currentId ? localStorage.getItem('preptrack:store:' + currentId) : null
-  const requestedStore = new URLSearchParams(location.search).get('store')
-  const store = allowedStores.find(entry => entry.id === selected)
-    ?? allowedStores.find(entry => entry.id === requestedStore)
+  const route = new URLSearchParams(search)
+  const requestedStore = route.get('store')
+  const itemFilter = route.get('item') ?? ''
+  const store = allowedStores.find(entry => entry.id === requestedStore)
     ?? allowedStores.find(entry => entry.id === savedStore) ?? allowedStores[0]
 
-  return <div className="app">
+  const storeSelector = store && <label className="store-selector">
+    <span><Icon name="pin" />{t('store')}</span>
+    <select aria-label={t('store')} value={store.id} onChange={event => {
+      const next = event.target.value
+      const url = new URL(location.href)
+      url.searchParams.set('store', next)
+      history.replaceState(history.state, '', url)
+      setSearch(url.search)
+      localStorage.setItem('preptrack:store:' + currentId, next)
+    }}>
+      {allowedStores.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+    </select>
+  </label>
+
+  return <div className="app" onClick={followAppLink}>
     <a className="skip-content" href="#main-content">{t('skipContent')}</a>
     <div className="brand-panel"><Brand /></div>
     <header className="topbar">
@@ -147,42 +203,31 @@ export default function App() {
             void disableDevicePush(currentId).catch(() => undefined).then(() => authClient?.auth.signOut({ scope: 'local' })).then(result => {
               const failure = result?.error
               if (failure) setError('signOutFailed')
-              else { setData(null); setSelected(null); setError('') }
+              else { setData(null); setError('') }
             })
           }}><Icon name="exit" /></button>
         </div> : null}
       </div>
     </header>
     <nav className="navigation" aria-label={t('navigation')}>
-      {views.map(item => <a key={item.id} href={appRoute(item.id, {
+      {views.map(item => <a key={item.id} data-app-link href={appRoute(item.id, {
         store: item.id === 'count' || item.id === 'prep' ? store?.id : undefined,
       })} aria-current={item.id === view ? 'page' : undefined}>
           <Icon name={item.id} /><span>{t(item.id)}</span>
         </a>)}
     </nav>
-    <main className="main" id="main-content">
+    <main className={view === 'count' ? 'main count-workspace' : 'main'} id="main-content" tabIndex={-1} ref={main}>
         {update && <div className="notice"><span>{t('updated')}</span><button onClick={update}>{t('reload')}</button></div>}
         {error && currentId && <div role="alert" className="error"><span>{t(error)}</span> <button className="secondary" onClick={refresh}>{t('retry')}</button></div>}
         {session === null && <Login />}
         {session === undefined && <p role="status">{t('opening')}</p>}
         {currentId && !activeData && !error && <p role="status">{t('loadingStock')}</p>}
         {activeData && <>
-          {store && (view === 'count' || view === 'prep') && <div className="store-controls"><label className="store-selector">
-            <span><Icon name="pin" />{t('store')}</span>
-            <select value={store.id} onChange={event => {
-              const next = event.target.value
-              const url = new URL(location.href)
-              url.searchParams.set('store', next)
-              history.replaceState(history.state, '', url)
-              setSelected(next)
-              localStorage.setItem('preptrack:store:' + currentId, next)
-            }}>
-              {allowedStores.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-            </select>
-          </label></div>}
+          {store && view === 'prep' && <div className="store-controls">{storeSelector}</div>}
           <Suspense fallback={<p className="panel" role="status">{t('opening')}</p>}>
-            {view === 'inventory' ? <InventoryPage inventory={activeData.inventory} refresh={refresh} workStores={allowedStores} workingStore={store} />
-              : view === 'count' && store ? <CountPage key={currentId + ':' + store.id} actor={activeData.context.actor} store={store} inventory={activeData.inventory} refresh={refresh} />
+            {view === 'inventory' ? <InventoryPage key={search} inventory={activeData.inventory} refresh={refresh} workStores={allowedStores} workingStore={store} />
+              : view === 'count' && store ? <CountPage key={currentId + ':' + store.id + ':' + itemFilter} actor={activeData.context.actor} store={store}
+                inventory={activeData.inventory} refresh={refresh} storeSelector={storeSelector} initialFilter={itemFilter} />
               : view === 'prep' && store ? <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store} inventory={activeData.inventory} refresh={refresh} />
               : view === 'transfer' ? <TransferPage key={currentId} context={activeData.context} inventory={activeData.inventory} refresh={refresh} />
               : <AlertsPage key={currentId} actor={activeData.context.actor} inventory={activeData.inventory} />}

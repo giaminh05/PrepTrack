@@ -72,5 +72,6 @@ test('a Georgia midnight refresh preserves the prior count during a connection f
   await expect(page.getByText('Đã gửi phiếu kiểm kê.')).toBeVisible()
   expect(submitted).toMatchObject({ businessDate: '2026-12-08' })
   await page.getByRole('button', { name: 'Mở phiếu mới' }).click()
-  await expect(page.getByText('Norcross · 12/09/2026')).toBeVisible()
+  await expect(page.getByText('12/09/2026', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Chi nhánh thao tác')).toHaveValue('norcross')
 })

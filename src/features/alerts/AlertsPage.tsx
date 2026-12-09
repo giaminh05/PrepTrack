@@ -66,6 +66,7 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
     {data.error && <p className="error" role="alert">{data.error}</p>}
     <section className="alerts-list">
       <h2>{t('replenish')}</h2>
+      {data.loading && <p className="muted" role="status">{t('loadingAlerts')}</p>}
       {data.value && active.length === 0 && <p className="panel empty-state">{t('noLowStock')}</p>}
       {active.map(alertCard)}
     </section>

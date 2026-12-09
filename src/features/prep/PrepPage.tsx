@@ -50,12 +50,14 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
   const [itemId, setItemId] = useState(items[0]?.id ?? '')
   const [rows, setRows] = useState(1)
   const job = jobs.find(entry => entry.id === jobId)
+  const jobUnavailable = Boolean(jobId && !job)
   const chosen = items.find(item => item.id === (job?.itemId ?? itemId))
   const areas = inventory.areas.filter(area => area.storeId === store.id)
   const { post, busy, error } = useMutation()
   if (!chosen || !manager && !job) return <p className="muted">{t('noAssignment')}</p>
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (jobUnavailable) return
     const form = event.currentTarget
     const values = new FormData(form)
     const result = await post<{ jars: Label[] }>('finish_prep', {
@@ -66,8 +68,9 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
   }
   return <form className="panel batch-form" onSubmit={submit}>
     <h2>{t('newBatch')}</h2>
-    {jobs.length > 0 && <label>{t('assignedWork')}<select value={jobId} onChange={event => setJobId(event.target.value)}>
+    {(jobs.length > 0 || jobUnavailable) && <label>{t('assignedWork')}<select value={jobId} onChange={event => setJobId(event.target.value)}>
       {manager && <option value="">{t('selfPrep')}</option>}
+      {jobUnavailable && <option value={jobId} disabled>{t('assignmentUnavailable')}</option>}
       {jobs.map(entry => <option key={entry.id} value={entry.id}>{entry.itemName} · {entry.assignedTo}</option>)}</select></label>}
     {!job && <label>{t('item')}<select value={itemId} onChange={event => setItemId(event.target.value)}>
       {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
@@ -89,7 +92,7 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
         <Icon name="plus" />{t('addJar')}
       </button>
       {rows > 1 && <button type="button" className="secondary" disabled={busy} onClick={() => setRows(rows - 1)}>{t('removeLast')}</button>}
-      <button disabled={busy}>{t('saveBatch')}</button>
+      <button disabled={busy || jobUnavailable}>{t('saveBatch')}</button>
     </div>
     {error && <p className="error" role="alert">{error}</p>}
   </form>
@@ -164,6 +167,7 @@ export default function PrepPage({ context, inventory, store, refresh }: {
     {jarChange.error && <p className="error" role="alert">{jarChange.error}</p>}
     {jobs.error && <p className="error" role="alert">{jobs.error}</p>}
     {store.id === 'norcross' && <>
+      {jobs.loading && <p className="muted" role="status">{t('loadingPrep')}</p>}
       {activeJobs.length > 0 && <section className="panel task-list">
         <h2>{t('upcomingPrep')}</h2>
         {activeJobs.map(job => <div className="task-row" key={job.id}>
@@ -172,12 +176,13 @@ export default function PrepPage({ context, inventory, store, refresh }: {
         </div>)}
       </section>}
       {manager && <Assignment context={context} inventory={inventory} done={() => { jobs.reload(); setMessage('assigned') }} />}
-      <BatchForm key={activeJobs.map(job => job.id).join(':')} manager={manager} jobs={activeJobs} store={store} inventory={inventory}
-        done={jars => { setPreview({ jars, index: 0 }); setMessage('batchSaved'); jobs.reload(); refresh() }} />
+      {(manager || jobs.value) && <BatchForm key={manager ? 'manager' : activeJobs.map(job => job.id).join(':')}
+        manager={manager} jobs={activeJobs} store={store} inventory={inventory}
+        done={jars => { setPreview({ jars, index: 0 }); setMessage('batchSaved'); jobs.reload(); refresh() }} />}
     </>}
     {store.id !== 'norcross' && <div className="notice">
       <span>{t('prepAtNorcross')}</span>
-      {context.actor.stores.includes('norcross') && <a className="button secondary" href={appRoute('prep', { store: 'norcross' })}>{t('goNorcross')}</a>}
+      {context.actor.stores.includes('norcross') && <a className="button secondary" data-app-link href={appRoute('prep', { store: 'norcross' })}>{t('goNorcross')}</a>}
     </div>}
     <section className="stack"><h2>{t('storeJars', { store: store.name })}</h2>
       {jars.length === 0 && <p className="panel empty-state">{t('noJars')}</p>}

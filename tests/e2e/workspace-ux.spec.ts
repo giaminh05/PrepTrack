@@ -71,3 +71,42 @@ test('count progress and entered quantities survive switching categories and lan
   await expect(page.getByLabel('Classic Milk Tea quantity')).toHaveValue('2')
   await expect(page.getByRole('progressbar', { name: 'Count progress' })).toHaveAttribute('value', '1')
 })
+
+test('store links and browser history reuse recent stock while the first count field fits a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  let reads = 0
+  let documents = 0
+  page.on('request', request => { if (request.isNavigationRequest()) documents++ })
+  await installFixture(page, command => {
+    if (command.action !== 'read_inventory') return undefined
+    reads++
+    return inventory
+  })
+  await login(page)
+  await page.getByRole('button', { name: 'Xem tồn Duluth' }).click()
+  await page.getByRole('link', { name: 'Mở phiếu kiểm kê', exact: true }).click()
+  await expect(page.getByLabel('Chi nhánh thao tác')).toHaveValue('duluth')
+  const quantity = page.getByLabel('Whole Milk số lượng')
+  await expect(quantity).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Chỉ dòng chưa đếm', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click()
+  await quantity.fill('4')
+  await expect(page.getByText('Đã lưu bản nháp trên thiết bị')).toBeVisible()
+  await expect(page.locator('.submit-dock')).toHaveCSS('position', 'static')
+  await quantity.press('Enter')
+  await expect(quantity).not.toBeFocused()
+  await expect(page.locator('.submit-dock')).toHaveCSS('position', 'sticky')
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Tồn kho', exact: true })).toBeVisible()
+  await page.goForward()
+  await expect(page.getByLabel('Chi nhánh thao tác')).toHaveValue('duluth')
+  await expect(quantity).toHaveValue('4')
+  expect(documents).toBe(1)
+  expect(reads).toBe(1)
+
+  await page.clock.setFixedTime(new Date(Date.now() + 31_000))
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect.poll(() => reads).toBe(2)
+  await expect(quantity).toHaveValue('4')
+})

@@ -56,16 +56,16 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
         <div className="hero-copy">
           <span className="hero-date"><Icon name="time" />{date(countStore.today)}</span>
           <h2>{t('countAt', { store: countStore.name })}</h2>
-          <a className="button hero-action" href={appRoute('count', { store: countStore.id })}>{t('openCount')}</a>
+          <a className="button hero-action" data-app-link href={appRoute('count', { store: countStore.id })}>{t('openCount')}</a>
         </div>
       </div>}
       <div className="quick-actions">
-        {canPrep && <a className="quick-action" href={appRoute('prep', { store: 'norcross' })}>
+        {canPrep && <a className="quick-action" data-app-link href={appRoute('prep', { store: 'norcross' })}>
           <span className="quick-icon"><Icon name="prep" /></span>
           <span><strong>{t('prep')}</strong><small>{t('prepShortcut')}</small></span>
           <Icon name="right" className="icon shortcut-arrow" />
         </a>}
-        <a className="quick-action" href={appRoute('transfer')}>
+        <a className="quick-action" data-app-link href={appRoute('transfer')}>
           <span className="quick-icon"><Icon name="transfer" /></span>
           <span><strong>{t('transfer')}</strong><small>{t('transferShortcut')}</small></span>
           <Icon name="right" className="icon shortcut-arrow" />

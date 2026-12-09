@@ -12,6 +12,8 @@ The owner added [PT-09](PRODUCT_REQUIREMENTS.md#pt-09-language-and-store-time) f
 
 The owner requested a phone usability redesign. The `feat/preptrack-mobile-redesign` branch implements [PT-10](PRODUCT_REQUIREMENTS.md#pt-10-phone-workflows). The [owner-only demo](https://preptrack-bilingual-demo.earnedsage16.chatgpt.site) uses synthetic data stored in the browser. See [redesign verification](VALIDATION.md#phone-interface-redesign).
 
+The owner approved faster navigation, a smaller stock-count header, and the fix for prep fields lost during a slow assignment load. See [workflow and performance verification](VALIDATION.md#same-document-navigation-and-prep-entry).
+
 ## Verification status
 
 - The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.

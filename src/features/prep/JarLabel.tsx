@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { JarLabel as Label } from '../../../supabase/functions/_shared/contracts'
 import { useLocale } from '../../locale'
 import Icon from '../../components/Icon'
-import './label-print.css'
+import labelPrintStyles from './label-print.css?inline'
 
 function LabelContent({ label }: { label: Label }) {
   const { t, amount, date, record } = useLocale()
@@ -29,6 +29,7 @@ export default function JarLabel({ label, close, sequence }: {
     return () => modal?.close()
   }, [])
   return <>
+    <style>{labelPrintStyles}</style>
     <dialog ref={dialog} className="dialog-panel" aria-labelledby="label-title"
       onCancel={event => { event.preventDefault(); close() }}>
       <section className="dialog-inner">
