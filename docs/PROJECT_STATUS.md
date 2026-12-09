@@ -14,7 +14,7 @@ The owner requested a phone usability redesign. The `feat/preptrack-mobile-redes
 
 ## Verification status
 
-- The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI, the Android print path and physical results at the store.
+- The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.
 - A read-only Supabase check returned one Free organization and one visible active project. Confirm creation rights and the intended Free project slot before provisioning. Plan private backup custody and an isolated restore trial before pilot release.
 - Local verification covered the mobile PWA, both Edge entry points and PostgreSQL transactions. An independent review of the first MVP head identified workflow and retry issues. Regression tests exercise the fixes, including concurrent delivery requests and a disposal retry after the browser loses its reply. See [MVP validation evidence](VALIDATION.md#preptrack-mvp-local-validation).
 - The verified worktree is preserved on local branch `feat/preptrack-mvp`. GitHub PR checks for this branch, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).

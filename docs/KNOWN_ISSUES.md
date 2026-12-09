@@ -6,7 +6,7 @@
 | Main protection | COMPLETED AND VERIFIED | Owner created active ruleset 28687317; effective main rules and protected=true verified. PR/check/thread/force-push/deletion gates active; no bypass actors. Human approval remains procedural (required review count 0). |
 | Actions settings inaccessible | BLOCKED | Owner inspects enablement, allowed actions, default token and fork approval policy; actual run results in VALIDATION.md |
 | Actual hosted Supabase gateway | PLANNED | The CLI needs a writable home configuration. PostgreSQL tests and independently typed Edge handlers are available in Cloud. Verify real Supabase Auth and Functions in an approved pilot environment. |
-| Actual Chowbus label printing | PLANNED | Owner photo establishes thermal, USB + Ethernet, ZPL and individually cut labels. Verify manufacturer/model, DPI, roll dimensions and print from the installed Android PWA |
+| Actual Chowbus label printing | PLANNED | Owner photo establishes thermal, USB + Ethernet, ZPL and individually cut labels. Verify manufacturer/model, DPI, roll dimensions and the print path on installed Android and iPhone PWAs |
 | Free hosting and recovery | PLANNED | Confirm project creation permission, hosted entitlement, approved private export destination and restore readback |
 | Independent review / final CI | IMPLEMENTED BUT NOT VERIFIED | Independent review covered the initial MVP head. Local regressions passed after fixes. Exact final PR head and hosted CI are pending. See [validation](VALIDATION.md#preptrack-mvp-local-validation). |
 | Private security reporting | BLOCKED | Owner establishes verified confidential reporting route before production |

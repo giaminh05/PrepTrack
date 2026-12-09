@@ -10,62 +10,34 @@
 
 :root {
   font-family: Manrope, system-ui, sans-serif;
-  color: #172d25;
-  background: #f4f6f1;
+  color: var(--ink);
+  background: var(--canvas);
   font-synthesis: none;
   line-height: 1.55;
   color-scheme: light;
-  --ink: #172d25;
-  --muted: #52685d;
-  --canvas: #f4f6f1;
-  --surface: #fff;
-  --soft: #edf2eb;
-  --accent: #24624a;
-  --accent-hover: #1a503b;
+  --ink: #263c31;
+  --muted: #52635a;
+  --canvas: #f8f6ef;
+  --surface: #fffef9;
+  --soft: #e9eee3;
+  --accent: #48664c;
+  --accent-hover: #2e4b37;
   --accent-text: #fff;
-  --accent-soft: #e0eede;
-  --accent-ink: #20523e;
-  --border: #dce5da;
-  --field-border: #b7c7bb;
-  --focus: #2a7357;
+  --accent-soft: #e1ebdc;
+  --accent-ink: #2e4b37;
+  --border: #dedfd2;
+  --field-border: #869582;
+  --focus: #506f4b;
   --warning: #744409;
   --warning-bg: #fff1d9;
   --error: #8c3025;
   --error-bg: #fae9e4;
-  --rail: #15352b;
-  --rail-text: #dbe9db;
-  --rail-active: #315747;
+  --rail: #efefe4;
+  --rail-active: #dce8d6;
   --rail-width: 14rem;
   --header-size: 4.5rem;
   --dock-size: 0rem;
   --radius: 1rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    color: #e9f2e9;
-    background: #13201a;
-    --ink: #e9f2e9;
-    --muted: #b1c4b7;
-    --canvas: #13201a;
-    --surface: #1a2a21;
-    --soft: #23372b;
-    --accent: #a4d6b4;
-    --accent-hover: #b6e4c3;
-    --accent-text: #183625;
-    --accent-soft: #294738;
-    --accent-ink: #b7e6c3;
-    --border: #355343;
-    --field-border: #688775;
-    --focus: #a2d7b2;
-    --warning: #ffce83;
-    --warning-bg: #493519;
-    --error: #ffc5b9;
-    --error-bg: #503029;
-    --rail: #10261d;
-    --rail-active: #284738;
-  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -187,7 +159,8 @@ summary { color: var(--ink); cursor: pointer; }
   align-items: center;
   padding-inline: 1.35rem;
   background: var(--rail);
-  color: #f5faf3;
+  color: var(--ink);
+  border-inline-end: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 5;
@@ -215,7 +188,8 @@ summary { color: var(--ink); cursor: pointer; }
   gap: .35rem;
   padding: .75rem;
   background: var(--rail);
-  color: var(--rail-text);
+  color: var(--muted);
+  border-inline-end: 1px solid var(--border);
 }
 .navigation a {
   display: flex;
@@ -228,8 +202,8 @@ summary { color: var(--ink); cursor: pointer; }
   font-weight: 730;
   text-decoration: none;
 }
-.navigation a:hover { background: #254536; }
-.navigation a[aria-current="page"] { color: #f6fff4; background: var(--rail-active); }
+.navigation a:hover { background: var(--surface); }
+.navigation a[aria-current="page"] { color: var(--accent-ink); background: var(--rail-active); }
 .navigation a .icon { width: 1.3rem; height: 1.3rem; }
 .main {
   grid-area: main;
@@ -283,10 +257,10 @@ summary { color: var(--ink); cursor: pointer; }
   background: #123127 url('/prep-counter.webp') center center / cover no-repeat;
 }
 .hero-copy { display: grid; justify-items: start; gap: .7rem; width: min(65%, 25rem); }
-.hero-copy h2 { font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.13; letter-spacing: -.048em; }
+.hero-copy h2 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.13; letter-spacing: -.025em; }
 .hero-date { display: inline-flex; align-items: center; gap: .4rem; color: #dbe9d8; font-size: .86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hero-date .icon { width: 1rem; height: 1rem; }
-.hero-action { background: #e1f2dc; color: #164431; font-size: .92rem; }
+.hero-action { background: var(--soft); color: var(--accent-ink); font-size: .92rem; }
 .hero-action:hover { background: #effbe9; }
 .quick-actions { display: grid; gap: .75rem; min-width: 0; }
 .quick-action {
@@ -434,6 +408,7 @@ details[open] > summary { margin-bottom: .45rem; }
     min-height: var(--dock-size);
     gap: .1rem;
     padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
+    border-inline-end: 0;
     border-top: 1px solid var(--border);
     background: var(--surface);
     color: var(--muted);

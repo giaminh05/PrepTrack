@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 test('phone navigation opens inventory and serves an installable app shell', async ({ page, request }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Kiểm kê' })).toBeVisible()
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
   const manifest = await request.get('/manifest.webmanifest')
   expect(manifest.ok()).toBe(true)
   expect((await manifest.json()).display).toBe('standalone')
