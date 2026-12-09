@@ -8,7 +8,7 @@ The owner merged engineering foundation [PR #1](https://github.com/giaminh05/Pre
 
 The owner approved the two-store MVP workflow, a standalone PWA and managed backend under option B, and a USD 0 monthly application services target. The [approved architecture](superpowers/specs/2026-12-08-preptrack-free-first-design.md) defines PT-01 through PT-08 and their acceptance examples. The [versioned implementation plan](superpowers/plans/2026-12-08-preptrack-mvp.md) was approved for direct implementation. The feature branch contains the PWA, PostgreSQL migrations, Edge handlers and tests. See the [pilot runbook](PILOT_RUNBOOK.md).
 
-The owner added [PT-09](PRODUCT_REQUIREMENTS.md#pt-09-language-and-store-time) for Vietnamese and English and confirmed Georgia time for both stores. The in-app selector immediately updates labels and controls. The phone remembers its choice. The build verifies both Eastern offsets and retains work when a background refresh around midnight fails.
+The owner added [PT-09](PRODUCT_REQUIREMENTS.md#pt-09-language-and-store-time) for Vietnamese and English and confirmed Georgia time for both stores. English is the initial language. The in-app selector immediately updates labels and controls. The phone remembers its choice. The build verifies both Eastern offsets and retains work when a background refresh around midnight fails.
 
 The owner requested a phone usability redesign. The `feat/preptrack-mobile-redesign` branch implements [PT-10](PRODUCT_REQUIREMENTS.md#pt-10-phone-workflows). The [owner-only demo](https://preptrack-bilingual-demo.earnedsage16.chatgpt.site) uses synthetic data stored in the browser. See [redesign verification](VALIDATION.md#phone-interface-redesign).
 

@@ -1,5 +1,5 @@
 const worker = globalThis
-const fallbackCache = 'preptrack-public-v2'
+const fallbackCache = 'preptrack-public-v3'
 const englishPushTitles = new Map([
   ['Sắp hết', 'Low stock'],
   ['Hũ đã bỏ', 'Jar discarded'],
@@ -48,7 +48,7 @@ async function recipientLanguage(recipient) {
       request.onerror = () => reject(request.error)
     })))
     if (enrollment?.actorId !== recipient || enrollment.enrolledFor !== recipient) return null
-    return language === 'en' ? 'en' : 'vi'
+    return language === 'vi' ? 'vi' : 'en'
   } finally { db.close() }
 }
 

@@ -23,11 +23,11 @@ const unitKeys: Record<string, MessageKey> = {
 }
 
 function languageOf(value: string | null): Language {
-  return value === 'en' ? 'en' : 'vi'
+  return value === 'vi' ? 'vi' : 'en'
 }
 
 function initialLanguage() {
-  try { return languageOf(localStorage.getItem(preferenceKey)) } catch { return 'vi' }
+  try { return languageOf(localStorage.getItem(preferenceKey)) } catch { return 'en' }
 }
 
 function localizedText(language: Language) {

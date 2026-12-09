@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="vi">
-  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PrepTrack ngoại tuyến</title></head>
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>PrepTrack offline</title></head>
   <body style="font-family:system-ui,sans-serif;background:#f8f6ef;color:#263c31;padding:2rem">
-    <h1 id="offline-title">PrepTrack đang mất kết nối</h1>
-    <p id="offline-body">Mở lại app khi có mạng để tiếp tục thao tác.</p>
-    <a href="/" id="offline-retry">Thử kết nối lại</a>
+    <h1 id="offline-title">PrepTrack is offline</h1>
+    <p id="offline-body">Open the app again when you have a connection.</p>
+    <a href="/" id="offline-retry">Reconnect</a>
     <script>
       try {
-        if (localStorage.getItem('preptrack:language') === 'en') {
-          document.documentElement.lang = 'en'
-          document.title = 'PrepTrack offline'
-          document.getElementById('offline-title').textContent = 'PrepTrack is offline'
-          document.getElementById('offline-body').textContent = 'Open the app again when you have a connection.'
-          document.getElementById('offline-retry').textContent = 'Reconnect'
+        if (localStorage.getItem('preptrack:language') === 'vi') {
+          document.documentElement.lang = 'vi'
+          document.title = 'PrepTrack ngoại tuyến'
+          document.getElementById('offline-title').textContent = 'PrepTrack đang mất kết nối'
+          document.getElementById('offline-body').textContent = 'Mở lại app khi có mạng để tiếp tục thao tác.'
+          document.getElementById('offline-retry').textContent = 'Thử kết nối lại'
         }
-      } catch { /* The Vietnamese fallback works without device storage. */ }
+      } catch { /* The English fallback works without device storage. */ }
     </script>
   </body>
 </html>

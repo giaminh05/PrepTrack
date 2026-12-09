@@ -40,7 +40,7 @@ async function receive(recipient: string | undefined, enrollment: Enrollment, la
 
 test('late encrypted push content belongs to the active enrolled account only', async () => {
   expect(await receive('manager-a', { actorId: 'manager-a', enrolledFor: 'manager-a' }))
-    .toEqual([{ title: 'Sắp hết', body: 'Classic Milk Tea · Cả hai tiệm' }])
+    .toEqual([{ title: 'Low stock', body: 'Classic Milk Tea · Both stores' }])
   expect(await receive('manager-a', { actorId: 'manager-b', enrolledFor: 'manager-b' })).toEqual([])
   expect(await receive('manager-a', { actorId: 'manager-a', enrolledFor: null })).toEqual([])
   expect(await receive('manager-a', undefined)).toEqual([])
@@ -50,4 +50,6 @@ test('late encrypted push content belongs to the active enrolled account only', 
 test('the closed app uses the language saved on the receiving device', async () => {
   expect(await receive('manager-a', { actorId: 'manager-a', enrolledFor: 'manager-a' }, 'en'))
     .toEqual([{ title: 'Low stock', body: 'Classic Milk Tea · Both stores' }])
+  expect(await receive('manager-a', { actorId: 'manager-a', enrolledFor: 'manager-a' }, 'vi'))
+    .toEqual([{ title: 'Sắp hết', body: 'Classic Milk Tea · Cả hai tiệm' }])
 })

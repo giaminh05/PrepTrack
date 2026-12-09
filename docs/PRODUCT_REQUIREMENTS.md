@@ -4,7 +4,7 @@ Status: Owner approved the MVP workflows. See [PT-01 through PT-08 and acceptanc
 
 ## PT-09. Language and store time
 
-The owner requested English and Vietnamese on December 9, 2026. Staff can switch between VI and EN in place. The browser remembers the selection for navigation, reloads, labels, and alerts. Keep store catalog names and staff-entered text as recorded. Translate application controls, categories, status messages, and default storage positions.
+The owner requested English and Vietnamese on December 9, 2026. English is the default for a browser with no saved choice. Staff can switch between VI and EN in place. The browser remembers the selection for navigation, reloads, labels, offline messages, and alerts. Keep store catalog names and staff-entered text as recorded. Translate application controls, categories, status messages, and default storage positions.
 
 Norcross and Duluth use `America/New_York` for business dates and timestamps. A label's printed use-by date is inclusive through midnight in Georgia, with daylight saving handled by the timezone. Changing a phone's language or timezone preserves the business date and audit timestamps. A count started before midnight retains its original date and entered values. A new count uses the new business date.
 
