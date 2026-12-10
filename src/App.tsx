@@ -229,13 +229,13 @@ export default function App() {
         {session === undefined && <p role="status">{t('opening')}</p>}
         {currentId && !activeData && !error && <p role="status">{t('loadingStock')}</p>}
         {activeData && <>
-          {store && view === 'prep' && <div className="store-controls">{storeSelector}</div>}
           <Suspense fallback={<p className="panel" role="status">{t('opening')}</p>}>
             {view === 'inventory' ? <InventoryPage key={search} inventory={activeData.inventory} refresh={refresh}
               workStores={allowedStores} workingStore={store} stationStoreId={pinnedStore} manager={actor?.role === 'manager'} />
               : view === 'count' && store ? <CountPage key={currentId + ':' + store.id + ':' + itemFilter} actor={activeData.context.actor} store={store}
                 inventory={activeData.inventory} refresh={refresh} storeSelector={storeSelector} initialFilter={itemFilter} />
-              : view === 'prep' && store ? <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store} inventory={activeData.inventory} refresh={refresh} />
+              : view === 'prep' && store ? <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store}
+                inventory={activeData.inventory} refresh={refresh} storeSelector={storeSelector} />
               : view === 'transfer' ? <TransferPage key={currentId} context={activeData.context} inventory={activeData.inventory} refresh={refresh} />
               : actor?.role !== 'manager' ? <p className="panel">{t('permissionError')}</p>
               : view === 'staff' ? <StaffPage key={actor.id} managerId={actor.id} refresh={refresh} />

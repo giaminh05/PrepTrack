@@ -221,8 +221,6 @@ const messages = {
   stockScope: ['Chi nhánh xem tồn', 'Inventory scope'],
   countAt: ['Kiểm kê {store}', 'Count at {store}'],
   openCount: ['Mở phiếu kiểm kê', 'Open stock count'],
-  prepShortcut: ['Lưu mẻ và in tem', 'Save a batch and print labels'],
-  transferShortcut: ['Norcross đến Duluth', 'Norcross to Duluth'],
   onlyLowStock: ['Chỉ món sắp hết', 'Show only low stock'],
   lowItems: ['{number} món sắp hết', '{number} low-stock items'],
   lowAt: ['Sắp hết · {stores}', 'Low · {stores}'],

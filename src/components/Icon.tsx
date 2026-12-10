@@ -6,6 +6,7 @@ const symbols = {
   prep: <><path d="M8 4h8M7 7h10v3l2 3v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6l2-3V7Zm-2 7h14m-9 3h4" /></>,
   transfer: <><path d="M2 5h13v12H2zm13 4h4l3 4v4h-7M2 17h3m3 0h8m4 0h2" /><circle cx="6.5" cy="18" r="2" /><circle cx="18.5" cy="18" r="2" /></>,
   alerts: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-9 12a3 3 0 0 0 6 0" /></>,
+  staff: <><circle cx="9" cy="7" r="3" /><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m1-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2" /></>,
   pin: <><path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2" /></>,
   time: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   calendar: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4m8-4v4M4 10h16" /></>,

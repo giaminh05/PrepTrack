@@ -7,6 +7,7 @@ import type { MessageKey } from '../../messages'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import { disableDevicePush, enableDevicePush } from './pushSubscriptions'
 import Icon from '../../components/Icon'
+import PageHeading from '../../components/PageHeading'
 
 type Rule = { itemId: string; itemName: string; scope: string; amount: string; unit: string }
 type Event = { id: string; itemName: string; scope: string; quantity: string; unit: string; openedAt: string; closedAt: string | null }
@@ -62,7 +63,7 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
   }
 
   return <>
-    <h1>{t('alerts')}</h1>
+    <PageHeading title={t('alerts')} />
     {notice && <p className="notice" role="status">{t(notice)}</p>}
     {data.error && <p className="error" role="alert">{data.error}</p>}
     <section className="alerts-list">
@@ -116,5 +117,5 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
 export default function AlertsPage({ actor, inventory }: { actor: Actor; inventory: Inventory }) {
   const { t } = useLocale()
   return actor.role === 'manager' ? <ManagerAlerts actor={actor} inventory={inventory} /> :
-    <><h1>{t('alerts')}</h1><p className="panel">{t('managerAlerts')}</p></>
+    <><PageHeading title={t('alerts')} /><p className="panel">{t('managerAlerts')}</p></>
 }

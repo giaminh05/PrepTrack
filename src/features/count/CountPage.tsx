@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import type { Actor, Area, Inventory, Item, Store } from '../../../supabase/functions/_shared/contracts'
 import DateField from '../../components/DateField'
 import Icon from '../../components/Icon'
+import PageHeading from '../../components/PageHeading'
 import PinDialog from '../../components/PinDialog'
 import { useNewJarFocus } from '../../components/useNewJarFocus'
 import { useMutation } from '../../data/useWorkflow'
@@ -206,10 +207,9 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   const firstCategory = groups.keys().next().value
 
   return <>
-    <div className="page-heading count-heading">
-      <div><h1>{t('count')}</h1><p className="muted">{actor.stationStoreId && store.name + ' · '}{date(draft.businessDate)}</p></div>
-      {storeSelector}
-    </div>
+    <PageHeading title={t('count')} className="count-heading"
+      detail={<><Icon name="calendar" />{actor.stationStoreId && store.name + ' · '}{date(draft.businessDate)}</>}
+      actions={storeSelector} />
     <div className="count-view-switch">
       <div className="segments" role="group" aria-label={t('count')}>
         <button type="button" aria-pressed={!showHistory} onClick={() => setShowHistory(false)}>{t('countEntry')}</button>

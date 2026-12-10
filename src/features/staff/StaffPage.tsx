@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import PinDialog from '../../components/PinDialog'
 import PinField from '../../components/PinField'
+import PageHeading from '../../components/PageHeading'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
@@ -40,7 +41,7 @@ export default function StaffPage({ managerId, refresh }: { managerId: string; r
   }
 
   return <>
-    <h1>{t('staffSettings')}</h1>
+    <PageHeading title={t('staffSettings')} />
     {message && <p role="status" className="notice">{t(message.key, { name: message.name })}</p>}
     <form className="panel" autoComplete="off" onSubmit={add}>
       <h2>{t('addStaff')}</h2>

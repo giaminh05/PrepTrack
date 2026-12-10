@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Inventory, Item, Store } from '../../../supabase/functions/_shared/contracts'
 import Icon from '../../components/Icon'
+import PageHeading from '../../components/PageHeading'
 import { sumQuantities } from '../../data/values'
 import { useLocale } from '../../locale'
 import { appRoute } from '../../navigation'
@@ -22,7 +23,6 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
   const search = query.trim().toLocaleLowerCase()
   const scope = inventory.stores.find(store => store.id === storeId)
   const countStore = workStores.find(store => store.id === storeId) ?? workingStore
-  const prepStore = workingStore && workStores.find(store => store.id === workingStore.id)
   const lowByItem = new Map<string, string[]>()
 
   for (const flag of inventory.lowFlags ?? []) {
@@ -55,35 +55,27 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
   const storeName = (id: string) => inventory.stores.find(store => store.id === id)?.name ?? id
 
   return <>
-    <div className="page-heading">
-      <div><h1>{t('inventory')}</h1><p className="muted">{stationStoreId ? scope?.name : inventory.stores.map(store => store.name).join(' · ')}</p></div>
-      <button type="button" className="icon-button outline" onClick={refresh} aria-label={t('refresh')} title={t('refresh')}>
-        <Icon name="refresh" />
-      </button>
-    </div>
-
-    <section className={'inventory-workflow' + (countStore ? '' : ' without-count')}>
-      {countStore && <div className="count-hero">
-        <div className="hero-copy">
-          <span className="hero-date"><Icon name="time" />{date(countStore.today)}</span>
-          <h2>{t('countAt', { store: countStore.name })}</h2>
-          <a className="button hero-action" data-app-link href={appRoute('count', { store: countStore.id })}>{t('openCount')}</a>
-        </div>
-      </div>}
-      <div className="quick-actions">
-        {prepStore && <a className="quick-action" data-app-link href={appRoute('prep', { store: prepStore.id })}>
-          <span className="quick-icon"><Icon name="prep" /></span>
-          <span><strong>{t('prep')}</strong><small>{t('prepShortcut')}</small></span>
-          <Icon name="right" className="icon shortcut-arrow" />
+    <PageHeading title={t('inventory')}
+      detail={<><Icon name="pin" />{stationStoreId ? scope?.name : inventory.stores.map(store => store.name).join(' · ')}</>}
+      actions={<>
+        {manager && <a className="button secondary staff-link" data-app-link href={appRoute('staff')} title={t('staffSettings')}>
+          <Icon name="staff" /><span>{t('staffSettings')}</span>
         </a>}
-        <a className="quick-action" data-app-link href={appRoute('transfer')}>
-          <span className="quick-icon"><Icon name="transfer" /></span>
-          <span><strong>{t('transfer')}</strong><small>{t('transferShortcut')}</small></span>
-          <Icon name="right" className="icon shortcut-arrow" />
+        <button type="button" className="icon-button outline" onClick={refresh} aria-label={t('refresh')} title={t('refresh')}>
+          <Icon name="refresh" />
+        </button>
+      </>} />
+
+    {countStore && <section className="count-hero" aria-labelledby="inventory-count-title">
+      <div className="hero-copy">
+        <span className="hero-date"><Icon name="calendar" />{date(countStore.today)}</span>
+        <h2 id="inventory-count-title">{t('countAt', { store: countStore.name })}</h2>
+        <a className="button hero-action" data-app-link href={appRoute('count', { store: countStore.id })}>
+          {t('openCount')}<Icon name="right" />
         </a>
       </div>
-    </section>
-    {manager && <div><a className="button secondary" data-app-link href={appRoute('staff')}>{t('staffSettings')}</a></div>}
+      <div className="count-cover" aria-hidden="true" />
+    </section>}
 
     <section className="stock-browser" aria-label={t('inventory')}>
       <div className={'stock-tools' + (stationStoreId ? '' : ' stock-tools-with-scope')}>
@@ -100,7 +92,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
           <button type="button" className="filter-toggle" aria-label={t('onlyLowStock')} aria-pressed={onlyLow}
             onClick={() => setOnlyLow(!onlyLow)}><Icon name="warning" />{t('lowItems', { number: lowProducts.size })}</button>
         </div>
-        <p className="stock-meta muted">{lastCountedAt ? t('lastCount', { when: time(lastCountedAt) }) : t('notCounted')}</p>
+        <p className="stock-meta"><Icon name="history" />{lastCountedAt ? t('lastCount', { when: time(lastCountedAt) }) : t('notCounted')}</p>
       </div>
 
       <div className="stock-groups">

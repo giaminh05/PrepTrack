@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import type { Inventory, JarLabel as Label, StockRow, Store, UserContext } from '../../../supabase/functions/_shared/contracts'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
 import DateField from '../../components/DateField'
 import Icon from '../../components/Icon'
+import PageHeading from '../../components/PageHeading'
 import { useNewJarFocus } from '../../components/useNewJarFocus'
 import { useMutation } from '../../data/useWorkflow'
 import PinDialog from '../../components/PinDialog'
@@ -129,8 +130,8 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
   </>
 }
 
-export default function PrepPage({ context, inventory, store, refresh }: {
-  context: UserContext; inventory: Inventory; store: Store; refresh: () => void
+export default function PrepPage({ context, inventory, store, refresh, storeSelector }: {
+  context: UserContext; inventory: Inventory; store: Store; refresh: () => void; storeSelector: ReactNode
 }) {
   const { t, date, amount } = useLocale()
   const [preview, setPreview] = useState<{ jars: Label[]; index: number }>()
@@ -148,33 +149,36 @@ export default function PrepPage({ context, inventory, store, refresh }: {
   }
 
   return <>
-    <div className="page-heading"><div><h1>{t('prep')}</h1><p className="muted">{store.name}</p></div></div>
+    <PageHeading title={t('prep')} detail={<><Icon name="pin" />{store.name}</>} actions={storeSelector} />
     {message && <p className="notice" role="status">{t(message)}</p>}
     {pending && <div className="notice">
       <span>{t('jarPending', { ref: pending.jarRef })}</span>
       <button disabled={jarChange.busy} onClick={() => submitChange(pending)}>{t('retrySend')}</button>
     </div>}
     {jarChange.error && !pinChange && <p className="error" role="alert">{jarChange.error}</p>}
-    <BatchForm context={context} store={store} inventory={inventory}
-      done={jars => { setPreview({ jars, index: 0 }); setMessage('batchSaved'); refresh() }} />
-    <section className="stack"><h2>{t('storeJars', { store: store.name })}</h2>
-      {jars.length === 0 && <p className="panel empty-state">{t('noJars')}</p>}
-      {jars.map(row => {
-        const item = inventory.items.find(value => value.id === row.itemId)
-        if (!item || !row.label) return null
-        const tag = row.label
-        const status = tag.needsReview ? 'notAvailableForUse' : tag.useBy && tag.useBy < store.today ? 'expired' : 'withinDate'
-        return <article className="panel" key={row.id}>
-          <div className="item-title"><strong>{tag.itemName} · {tag.jarRef}</strong><span className={'status' + (status !== 'withinDate' ? ' status-warn' : '')}>{t(status)}</span></div>
-          <p>{amount(row.quantity, item.unit)} · {t('useBy')} {date(tag.useBy)}</p>
-          <div className="button-row"><button className="secondary" onClick={() => setPreview({ jars: [tag], index: 0 })}>
-            <Icon name="print" />{t('viewLabel')}
-          </button></div>
-          <JarAction row={row} store={store} unit={item.unit} manager={manager}
-            disabled={jarChange.busy || pending !== null} submit={submitChange} />
-        </article>
-      })}
-    </section>
+    <div className="prep-layout">
+      <BatchForm context={context} store={store} inventory={inventory}
+        done={jars => { setPreview({ jars, index: 0 }); setMessage('batchSaved'); refresh() }} />
+      <section className="stack prep-jars"><h2>{t('storeJars', { store: store.name })}</h2>
+        {jars.length === 0 && <p className="panel empty-state">{t('noJars')}</p>}
+        {jars.map(row => {
+          const item = inventory.items.find(value => value.id === row.itemId)
+          if (!item || !row.label) return null
+          const tag = row.label
+          const status = tag.needsReview ? 'notAvailableForUse' : tag.useBy && tag.useBy < store.today ? 'expired' : 'withinDate'
+          return <article className="panel jar-record" key={row.id}>
+            <div className="item-title"><div><h3>{tag.itemName}</h3><span className="jar-reference">{tag.jarRef}</span></div>
+              <span className={'status' + (status !== 'withinDate' ? ' status-warn' : '')}>{t(status)}</span></div>
+            <p>{amount(row.quantity, item.unit)} <span className="muted">· {t('useBy')} {date(tag.useBy)}</span></p>
+            <div className="button-row"><button className="secondary" onClick={() => setPreview({ jars: [tag], index: 0 })}>
+              <Icon name="print" />{t('viewLabel')}
+            </button></div>
+            <JarAction row={row} store={store} unit={item.unit} manager={manager}
+              disabled={jarChange.busy || pending !== null} submit={submitChange} />
+          </article>
+        })}
+      </section>
+    </div>
     {pinChange && <PinDialog action={t('confirm')} busy={jarChange.busy} error={jarChange.error || undefined}
       close={() => { jarChange.clearError(); setPinChange(undefined) }} submit={pin => {
         void jarChange.submit(pinChange, pin).then(saved => { if (saved) setPinChange(undefined) })

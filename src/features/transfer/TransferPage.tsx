@@ -6,6 +6,7 @@ import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import Icon from '../../components/Icon'
+import PageHeading from '../../components/PageHeading'
 import PinDialog from '../../components/PinDialog'
 import JarLabel from '../prep/JarLabel'
 
@@ -190,8 +191,7 @@ export default function TransferPage({ context, inventory, refresh }: {
     </article>
   }
   return <>
-    <div className="page-heading"><div><h1>{t('transfer')}</h1>
-      <p className="muted location-pair">Norcross <Icon name="right" /> Duluth</p></div></div>
+    <PageHeading title={t('transfer')} detail={<span className="location-pair">Norcross <Icon name="right" /> Duluth</span>} />
     {manager && <CreateTrip context={context} inventory={inventory} done={() => update('tripCreated')} />}
     {message && <p role="status" className="notice">{t(message)}</p>}
     {trips.error && <p role="alert" className="error">{trips.error}</p>}
