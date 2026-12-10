@@ -74,7 +74,7 @@ begin
 
   result := public.preptrack_session_command(norcross,gen_random_uuid(),'submit_count',jsonb_build_object(
     'storeId','norcross','businessDate',prep.business_date('norcross'),'lines',jsonb_build_array(jsonb_build_object(
-      'areaId','norcross-main','itemId','whole-milk','state','counted','quantity','{"value":"0","unitId":"each"}'::jsonb))),
+      'areaId','norcross-front','itemId','whole-milk','state','counted','quantity','{"value":"0","unitId":"each"}'::jsonb))),
     original_pin);
   report := (result#>>'{value,id}')::uuid;
   assert (select actor_id=staff from prep.counts where id=report);

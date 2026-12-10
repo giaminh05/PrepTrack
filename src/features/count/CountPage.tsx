@@ -8,13 +8,12 @@ import { useNewJarFocus } from '../../components/useNewJarFocus'
 import { useMutation } from '../../data/useWorkflow'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
-import { asObservation, countQuantityPattern, initialLines, newLine, validCountQuantity } from './countContract'
-import type { DraftLine } from './countContract'
+import { asObservation, countQuantityPattern, initialLines, newLine, restoreCountDraft, validCountQuantity } from './countContract'
+import type { CountDraft, DraftLine } from './countContract'
 import { loadDraft, saveDraft } from './draftStore'
-import type { CountDraft } from './draftStore'
 import SubmittedCounts from './SubmittedCounts'
 
-type CountItem = { item: Item; rows: { line: DraftLine; number: number }[] }
+type CountItem = { item: Item; rows: { item: Item; line: DraftLine; number: number }[] }
 const quantityId = (key: string) => 'count-quantity-' + key
 const isRecorded = (line: DraftLine) => validCountQuantity(line.quantity)
 
@@ -27,6 +26,8 @@ function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highli
   const { t, date, unit, area: areaName } = useLocale()
   const location = areas.find(area => area.id === line.areaId)
   const inputId = quantityId(line.key)
+  const qualifier = item.prep ? jarName : [item.productId && unit(line.unitId), multiple && location && areaName(location.name)]
+    .filter(Boolean).join(' · ')
   return <div className="count-line" data-new-jar={highlight || undefined}>
     {item.prep && <div className="count-jar-heading">
       <strong>{jarName}</strong>
@@ -36,8 +37,8 @@ function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highli
     </div>}
     <div className="count-line-fields">
       <div className="count-inputs">
-        <label>{t('quantity')}<input id={inputId} aria-label={multiple
-          ? t('countJarQuantity', { item: item.name, jar: item.prep ? jarName : areaName(location?.name ?? '') })
+        <label>{t('quantity')}<input id={inputId} aria-label={multiple || item.productId
+          ? t('countJarQuantity', { item: item.name, jar: qualifier })
           : t('itemQuantity', { item: item.name })}
           aria-invalid={invalid || undefined} aria-describedby={invalid ? inputId + '-help' : undefined}
           inputMode="decimal" enterKeyHint="done" value={line.quantity} placeholder="—" disabled={busy} pattern={countQuantityPattern}
@@ -72,7 +73,7 @@ function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highli
 export default function CountPage({ actor, inventory, store, refresh, storeSelector, initialFilter }: {
   actor: Actor; inventory: Inventory; store: Store; refresh: () => void; storeSelector: ReactNode; initialFilter: string
 }) {
-  const { t, date, area: areaName, category: categoryName } = useLocale()
+  const { t, date, amount, area: areaName, category: categoryName } = useLocale()
   const key = [actor.id, store.id].join(':')
   const [editing, setDraft] = useState<CountDraft>()
   const [loaded, setLoaded] = useState(false)
@@ -89,10 +90,11 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   const [invalidLine, setInvalidLine] = useState<string | null>(null)
   const { newJarInput, revealJar } = useNewJarFocus()
   const { post, busy, error, clearError } = useMutation(actor.id)
-  const initial = useMemo(() => ({
+  const initial = useMemo<CountDraft>(() => ({
     id: crypto.randomUUID(), businessDate: store.today, lines: initialLines(inventory, store),
   }), [inventory, store])
-  const draft = editing ?? initial
+  const draft = useMemo(() => editing ? restoreCountDraft(editing, initial, inventory, store) : initial,
+    [editing, initial, inventory, store])
   const areas = inventory.areas.filter(area => area.storeId === store.id)
   const itemById = new Map(inventory.items.map(item => [item.id, item]))
 
@@ -116,7 +118,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   }, [invalidLine])
 
   function setLines(lines: DraftLine[]) {
-    const next = { id: crypto.randomUUID(), businessDate: draft.businessDate, lines }
+    const next = { ...draft, id: crypto.randomUUID(), lines }
     setDraft(next)
     setMessage('')
     void saveDraft(key, next).then(() => setSaved('draftSaved'))
@@ -176,16 +178,17 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     const number = (itemLineCounts.get(line.itemId) ?? 0) + 1
     itemLineCounts.set(line.itemId, number)
     const item = itemById.get(line.itemId)
+    const productId = item?.productId ?? line.itemId
     if (!item || (areaFilter && line.areaId !== areaFilter) || !item.name.toLocaleLowerCase().includes(query)
-      || (onlyRemaining && line.itemId !== focusedItem && isRecorded(line))) continue
+      || (onlyRemaining && productId !== focusedItem && isRecorded(line))) continue
     let group = groups.get(item.category)
     if (!group) {
       group = new Map()
       groups.set(item.category, group)
     }
-    const entry = group.get(item.id) ?? { item, rows: [] }
-    entry.rows.push({ line, number })
-    group.set(item.id, entry)
+    const entry = group.get(productId) ?? { item, rows: [] }
+    entry.rows.push({ item, line, number })
+    group.set(productId, entry)
   }
   const firstCategory = groups.keys().next().value
 
@@ -223,6 +226,14 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
         <button type="button" className="filter-toggle count-remaining" aria-pressed={onlyRemaining}
           onClick={() => { setOnlyRemaining(!onlyRemaining); setFocusedItem(null) }}>{t('countOnlyRemaining')}</button>
       </div>
+      {draft.previousLines && draft.previousLines.length > 0 && <details className="panel">
+        <summary>{t('previousDraftEntries')} ({draft.previousLines.length})</summary>
+        <p className="muted">{t('previousDraftHelp')}</p>
+        <ul>{draft.previousLines.map(line => {
+          const item = itemById.get(line.itemId) ?? inventory.items.find(entry => entry.productId === line.itemId)
+          return <li key={line.key}>{item?.name ?? line.itemId} · {amount(line.quantity, line.unitId)}</li>
+        })}</ul>
+      </details>}
       <form onSubmit={submit} className="stack count-form" noValidate>
       {Array.from(groups, ([category, items], index) => {
         const open = Boolean(query) || category === (expandedCategory ?? firstCategory)
@@ -238,13 +249,13 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
             </button>}
           </h2>
           <div id={sectionId} className="count-lines" hidden={!open}>
-            {open && [...items.values()].map(({ item, rows }) => <article className="count-item" key={item.id}
-              onFocusCapture={() => setFocusedItem(item.id)} onBlurCapture={event => {
+            {open && Array.from(items, ([productId, { item, rows }]) => <article className="count-item" key={productId}
+              onFocusCapture={() => setFocusedItem(productId)} onBlurCapture={event => {
                 if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setFocusedItem(null)
               }}>
               <h3>{item.name}</h3>
-              {rows.map(({ line, number }) => <CountLine key={line.key} line={line} item={item} areas={areas}
-                jarName={line.jarRef ?? t('jarNumber', { number })} multiple={(itemLineCounts.get(item.id) ?? 0) > 1}
+              {rows.map(({ item: variant, line, number }) => <CountLine key={line.key} line={line} item={variant} areas={areas}
+                jarName={line.jarRef ?? t('jarNumber', { number })} multiple={(itemLineCounts.get(variant.id) ?? 0) > 1}
                 busy={busy} invalid={invalidLine === line.key} highlight={newJarInput === quantityId(line.key)}
                 edit={patch => edit(line, patch)}
                 remove={item.prep && !line.stockId && (itemLineCounts.get(item.id) ?? 0) > 1

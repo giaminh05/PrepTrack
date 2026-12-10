@@ -19,8 +19,9 @@ const recordKeys: Record<string, MessageKey> = {
   'Cần kiểm tra số lượng': 'checkAmount',
 }
 const unitKeys: Record<string, MessageKey> = {
-  each: 'each', box: 'box', bag: 'bag', cup: 'cup', tray: 'tray', container: 'container',
+  each: 'each', box: 'box', bag: 'bag', case: 'case', bottle: 'bottle', cup: 'cup', tray: 'tray', container: 'container',
 }
+const pluralPackages: Record<string, string> = { bag: 'bags', case: 'cases', bottle: 'bottles', box: 'boxes' }
 
 function languageOf(value: string | null): Language {
   return value === 'vi' ? 'vi' : 'en'
@@ -37,7 +38,8 @@ function localizedText(language: Language) {
   const unit = (value: string) => named(unitKeys, value)
   return {
     t, unit,
-    amount: (value: string, unitId: string) => value + ' ' + unit(unitId),
+    amount: (value: string, unitId: string) => value + ' ' + (language === 'en' && Number(value) !== 1
+      && Object.hasOwn(pluralPackages, unitId) ? pluralPackages[unitId] : unit(unitId)),
     date: (value: string | null) => value ? labelDate(value) : t('unknownDate'),
     time: (value: string | null) => value ? localTime(value, language) : t('notCounted'),
     area: (value: string) => named(areaKeys, value),

@@ -13,7 +13,7 @@ type Report = {
   counted: number; uncounted: number; review: Review[]
 }
 type ReportLine = {
-  id: string; item: string; area: string; jarRef: string | null; quantity: Quantity | null
+  id: string; item: string; area: string; jarRef: string | null; quantity: Quantity | null; unit?: string | null
   preparedOn: string | null; useBy: string | null
 }
 
@@ -56,7 +56,7 @@ function Recount({ line, reload }: { line: Review; reload: () => void }) {
 function ReportDetail({ report, store, manager, close, reload }: {
   report: Report; store: Store; manager: boolean; close: () => void; reload: () => void
 }) {
-  const { t, date, time, amount, area, record } = useLocale()
+  const { t, date, time, amount, unit, area, record } = useLocale()
   const payload = useMemo(() => ({ countId: report.id }), [report.id])
   const lines = useQuery<ReportLine[]>('read_count', report.id, payload)
   const [counted, setCounted] = useState(report.counted > 0)
@@ -90,7 +90,8 @@ function ReportDetail({ report, store, manager, close, reload }: {
           return <li key={line.id}>
             <div className="report-line-main">
               <strong>{line.item}{line.jarRef && <small> · {line.jarRef}</small>}</strong>
-              {line.quantity && <span className="report-line-amount">{amount(line.quantity.value, line.quantity.unitId)}</span>}
+              {line.quantity ? <span className="report-line-amount">{amount(line.quantity.value, line.quantity.unitId)}</span>
+                : line.unit && <small>{unit(line.unit)}</small>}
             </div>
             <small>{area(line.area)}{line.preparedOn && ' · ' + t('preparedOn') + ' ' + date(line.preparedOn)}
               {line.useBy && ' · ' + t('useBy') + ' ' + date(line.useBy)}</small>

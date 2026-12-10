@@ -71,7 +71,9 @@ function TripEntry({ index, candidates, inventory, areas }: {
       {candidates.map(candidate => {
         const item = inventory.items.find(value => value.id === candidate.itemId)
         const area = inventory.areas.find(value => value.id === candidate.areaId)
-        return <option key={candidate.id} value={candidate.id}>{item?.name} · {areaName(area?.name ?? '')} {candidate.label && '· ' + candidate.label.jarRef}</option>
+        return <option key={candidate.id} value={candidate.id}>
+          {item?.name}{item?.productId && ' · ' + unit(item.unit)} · {areaName(area?.name ?? '')} {candidate.label && '· ' + candidate.label.jarRef}
+        </option>
       })}
     </select></label>
     <div className="form-grid">

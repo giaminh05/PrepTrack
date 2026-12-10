@@ -1,6 +1,5 @@
-import type { DraftLine } from './countContract'
+import type { CountDraft } from './countContract'
 
-export type CountDraft = { id: string; businessDate: string; lines: DraftLine[] }
 type DraftRecord = { id: string; value: CountDraft; expires: number }
 type LegacyRecord = { id: string; value: Omit<CountDraft, 'businessDate'>; expires: number }
 const retention = 7 * 24 * 60 * 60 * 1000

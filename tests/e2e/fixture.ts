@@ -13,9 +13,9 @@ export const fixtureInventory = {
     { id: 'duluth', name: 'Duluth', timezone: 'America/New_York', today: '2026-12-08' },
   ],
   areas: [
-    { id: 'norcross-main', storeId: 'norcross', name: 'Khu chung' },
+    { id: 'norcross-front', storeId: 'norcross', name: 'Tủ trước' },
     { id: 'norcross-back', storeId: 'norcross', name: 'Tủ sau' },
-    { id: 'duluth-main', storeId: 'duluth', name: 'Khu chung' },
+    { id: 'duluth-front', storeId: 'duluth', name: 'Tủ trước' },
     { id: 'duluth-back', storeId: 'duluth', name: 'Tủ sau' },
   ],
   stock: [],

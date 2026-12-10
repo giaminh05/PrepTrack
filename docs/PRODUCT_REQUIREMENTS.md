@@ -24,6 +24,14 @@ Managers can start a batch while assignments load. The arrival of the assignment
 
 The owner approved one sign-in per store and a separate manager account. Staff use the phone at the store where they work. Its account can see inventory, jars, and count reports for that store only. The manager can see each branch and combined inventory. A manager provisions a four-digit PIN per employee so counts and prep records identify the person. PIN entry uses a numeric keypad and disables browser autocomplete. Both stores can make batches when needed from a direct prep form. See the [shared-phone design](superpowers/specs/2026-12-10-shared-store-phones-design.md) for store scope, manager access, and verification examples.
 
+## PT-12. Storage locations and frozen fruit packaging
+
+Both stores use Fridge (Tủ trước) and Walk-in Cooler (Tủ sau). Count entry, batch preparation, and new delivery destinations show those two storage locations.
+
+Frozen mango, strawberries, dragon fruit, pineapple, grapes, and bananas can be counted in bags or cases. Count both when both are present. Inventory, delivery quantities, and thresholds track each package unit independently. Passion fruit and kumquat use bottles. Durian uses boxes. Frozen corn and fresh produce keep their existing units.
+
+Keep historical locations and units from submitted counts and movements. Current stock uses observations at the active locations and in the current units. Amounts recorded with retired locations or units remain in the original reports. Retain the quantities in an incompatible local draft for reference when the employee re-enters them.
+
 ## Discovery and approval process
 
 1. Capture owner goals, intended users, success measures, constraints and operational context. Assign requirement IDs and record source, confidence and open questions.

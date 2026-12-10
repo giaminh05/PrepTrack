@@ -3,7 +3,7 @@ insert into prep.members values ('00000000-0000-0000-0000-000000000031','Fixture
 do $$
 declare
   actor uuid := '00000000-0000-0000-0000-000000000031';
-  bin uuid := prep.bin_id('duluth','duluth-main','frozen-bananas');
+  bin uuid := prep.bin_id('duluth','duluth-front','frozen-bananas-bag');
   pending jsonb;
   delivery uuid;
   first_claim uuid;
@@ -12,7 +12,7 @@ begin
     'endpoint','https://fcm.googleapis.com/fcm/send/local-fixture','p256dh',repeat('A',87),'auth',repeat('B',22)));
   update prep.stock set quantity=1 where id=bin;
   perform public.preptrack_command(actor,gen_random_uuid(),'set_threshold',
-    '{"itemId":"frozen-bananas","scope":"duluth","quantity":{"value":"1","unitId":"L"}}');
+    '{"itemId":"frozen-bananas-bag","scope":"duluth","quantity":{"value":"1","unitId":"bag"}}');
   pending := public.preptrack_claim_push(10);
   assert jsonb_array_length(pending)=1, 'target opted-in manager once';
   assert pending #>> '{0,recipient}'=actor::text, 'push carries its intended manager identity';

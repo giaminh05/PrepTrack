@@ -8,7 +8,7 @@ declare
   actor uuid := '00000000-0000-0000-0000-000000000051';
   other_store uuid := '00000000-0000-0000-0000-000000000052';
   day date := prep.business_date('norcross');
-  milk uuid := prep.bin_id('norcross','norcross-main','whole-milk');
+  milk uuid := prep.bin_id('norcross','norcross-front','whole-milk');
   result jsonb;
   report uuid;
   details jsonb;
@@ -16,7 +16,7 @@ declare
 begin
   result := public.preptrack_command(actor,gen_random_uuid(),'submit_count',jsonb_build_object(
     'storeId','norcross','businessDate',day,'lines',jsonb_build_array(
-      jsonb_build_object('stockId',milk,'areaId','norcross-main','itemId','whole-milk','state','counted',
+      jsonb_build_object('stockId',milk,'areaId','norcross-front','itemId','whole-milk','state','counted',
         'quantity','{"value":"0","unitId":"each"}'::jsonb),
       jsonb_build_object('areaId','norcross-back','itemId','classic-milk-tea','state','counted',
         'quantity','{"value":"8","unitId":"qt"}'::jsonb,'preparedOn',day-1,'useBy',day+6),
@@ -29,7 +29,7 @@ begin
 
   perform public.preptrack_command(actor,gen_random_uuid(),'submit_count',jsonb_build_object(
     'storeId','norcross','businessDate',day,'lines',jsonb_build_array(
-      jsonb_build_object('stockId',milk,'areaId','norcross-main','itemId','whole-milk','state','counted',
+      jsonb_build_object('stockId',milk,'areaId','norcross-front','itemId','whole-milk','state','counted',
         'basisRevision',1,'quantity','{"value":"5","unitId":"each"}'::jsonb))));
   assert (select quantity from prep.stock where id=milk)=5, 'a later report changed stock';
 

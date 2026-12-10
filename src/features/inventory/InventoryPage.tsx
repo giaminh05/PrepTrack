@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Inventory, Store } from '../../../supabase/functions/_shared/contracts'
+import type { Inventory, Item, Store } from '../../../supabase/functions/_shared/contracts'
 import Icon from '../../components/Icon'
 import { sumQuantities } from '../../data/values'
 import { useLocale } from '../../locale'
@@ -13,7 +13,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
   stationStoreId?: string
   manager?: boolean
 }) {
-  const { t, time, amount, date, category: categoryName } = useLocale()
+  const { t, time, amount, unit, date, category: categoryName } = useLocale()
   const requestedStore = new URLSearchParams(location.search).get('store')
   const [selectedStore, setSelectedStore] = useState(() => inventory.stores.find(store => store.id === requestedStore)?.id ?? 'combined')
   const storeId = stationStoreId ?? selectedStore
@@ -41,8 +41,16 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
     if (row.countedAt) countedAt.push(row.countedAt)
   }
 
-  const items = inventory.items.filter(item => (!onlyLow || lowByItem.has(item.id))
+  const lowProducts = new Set(inventory.items.filter(item => lowByItem.has(item.id)).map(item => item.productId ?? item.id))
+  const items = inventory.items.filter(item => (!onlyLow || lowProducts.has(item.productId ?? item.id))
     && [item.name, item.category, categoryName(item.category)].some(name => name.toLocaleLowerCase().includes(search)))
+  const products = new Map<string, Item[]>()
+  for (const item of items) {
+    const id = item.productId ?? item.id
+    const variants = products.get(id) ?? []
+    variants.push(item)
+    products.set(id, variants)
+  }
   const lastCountedAt = countedAt.sort().at(-1)
   const storeName = (id: string) => inventory.stores.find(store => store.id === id)?.name ?? id
 
@@ -90,7 +98,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
               onChange={event => setQuery(event.target.value)} />
           </label>
           <button type="button" className="filter-toggle" aria-label={t('onlyLowStock')} aria-pressed={onlyLow}
-            onClick={() => setOnlyLow(!onlyLow)}><Icon name="warning" />{t('lowItems', { number: lowByItem.size })}</button>
+            onClick={() => setOnlyLow(!onlyLow)}><Icon name="warning" />{t('lowItems', { number: lowProducts.size })}</button>
         </div>
         <p className="stock-meta muted">{lastCountedAt ? t('lastCount', { when: time(lastCountedAt) }) : t('notCounted')}</p>
       </div>
@@ -98,11 +106,10 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
       <div className="stock-groups">
         {Array.from(new Set(items.map(item => item.category))).map(category => <section key={category} className="inventory-group">
           <h2>{categoryName(category)}</h2>
-          {items.filter(item => item.category === category).map(item => {
-            const allRows = rowsByItem.get(item.id) ?? []
-            const usable = sumQuantities(allRows.map(row => row.usable))
-            const physical = sumQuantities(allRows.map(row => row.quantity))
-            const lowScopes = lowByItem.get(item.id) ?? []
+          {Array.from(products.values()).filter(([item]) => item.category === category).map(variants => {
+            const item = variants[0]
+            const allRows = variants.flatMap(variant => rowsByItem.get(variant.id) ?? [])
+            const lowScopes = [...new Set(variants.flatMap(variant => lowByItem.get(variant.id) ?? []))]
             const affectedStores = lowScopes.filter(id => id !== 'combined').map(storeName).join(', ')
             const counted = allRows.flatMap(row => row.countedAt ? [row.countedAt] : []).sort().at(-1)
             return <div key={item.id} className="item-row">
@@ -113,12 +120,18 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
                 </small>}
                 {scope && counted && <small>{time(counted)}</small>}
               </div>
-              <div className="amount">
-                <strong className={!allRows.length ? 'muted unknown-amount' : ''}>{allRows.length ? amount(usable, item.unit) : t('unrecorded')}</strong>
-                {physical !== usable && <small>{t('physicalStock', { amount: amount(physical, item.unit) })}</small>}
-                {allRows.length > 0 && storeId === 'combined' && new Set(allRows.map(row => row.storeId)).size < inventory.stores.length
-                  && <small>{t('missingStore')}</small>}
-              </div>
+              <div className="amount">{variants.map(variant => {
+                const rows = rowsByItem.get(variant.id) ?? []
+                const usable = sumQuantities(rows.map(row => row.usable))
+                const physical = sumQuantities(rows.map(row => row.quantity))
+                const unknown = (variant.productId ? unit(variant.unit) + ' · ' : '') + t('unrecorded')
+                return <div key={variant.id}>
+                  <strong className={!rows.length ? 'muted unknown-amount' : ''}>{rows.length ? amount(usable, variant.unit) : unknown}</strong>
+                  {physical !== usable && <small>{t('physicalStock', { amount: amount(physical, variant.unit) })}</small>}
+                  {rows.length > 0 && storeId === 'combined' && new Set(rows.map(row => row.storeId)).size < inventory.stores.length
+                    && <small>{t('missingStore')}</small>}
+                </div>
+              })}</div>
             </div>
           })}
         </section>)}

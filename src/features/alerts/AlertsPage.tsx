@@ -84,7 +84,9 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
     <form className="stack" onSubmit={save}>
       <h2>{t('threshold')}</h2>
       <label>{t('item')}<select value={itemId} onChange={event => setItemId(event.target.value)}>
-        {inventory.items.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+        {inventory.items.map(entry => <option key={entry.id} value={entry.id}>
+          {entry.name}{entry.productId && ' · ' + unit(entry.unit)}
+        </option>)}</select></label>
       <div className="form-grid">
         <label>{t('scope')}<select value={scope} onChange={event => setScope(event.target.value)}>
           <option value="norcross">Norcross</option><option value="duluth">Duluth</option><option value="combined">{t('bothStores')}</option>

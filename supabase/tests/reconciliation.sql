@@ -3,7 +3,7 @@ insert into prep.members values ('00000000-0000-0000-0000-000000000041','Fixture
 do $$
 declare
   actor uuid := '00000000-0000-0000-0000-000000000041';
-  raw uuid := prep.bin_id('duluth','duluth-main','whole-milk');
+  raw uuid := prep.bin_id('duluth','duluth-front','whole-milk');
   draft uuid := prep.bin_id('duluth','duluth-back','classic-milk-tea');
   report_id uuid;
   line_id uuid;
@@ -28,7 +28,7 @@ begin
   assert (select prep.usable(s)=0 from prep.stock s where id=draft), 'jarless prep never usable';
 
   insert into prep.count_lines(count_id,stock_id,item_id,area_id,observed_at,input,state)
-  values(report_id,raw,'whole-milk','duluth-main',now(),'{}','needs_review') returning id into line_id;
+  values(report_id,raw,'whole-milk','duluth-front',now(),'{}','needs_review') returning id into line_id;
   update prep.stock set quantity=8,revision=2 where id=raw;
   begin
     perform public.preptrack_command(actor,gen_random_uuid(),'reconcile_count',jsonb_build_object(

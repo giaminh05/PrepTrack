@@ -5,6 +5,7 @@ export type DraftLine = {
   jarRef?: string; quantity: string; unitId: string; preparedOn: string; useBy: string
   observedAt: string
 }
+export type CountDraft = { id: string; businessDate: string; lines: DraftLine[]; previousLines?: DraftLine[] }
 
 export const countQuantityPattern = '[0-9]{1,12}([.,][0-9]{1,9})?'
 const countQuantity = new RegExp('^' + countQuantityPattern + '$')
@@ -19,16 +20,42 @@ export function newLine(itemId: string, areaId: string, unitId: string): DraftLi
 }
 
 export function initialLines(inventory: Inventory, store: Store): DraftLine[] {
+  const areas = inventory.areas.filter(area => area.storeId === store.id)
   return inventory.items.flatMap(item => {
     const recorded = inventory.stock.filter(row => row.itemId === item.id && row.storeId === store.id
       && (Number(row.quantity) > 0 || !row.jarId))
-    if (!recorded.length) return newLine(item.id, store.id + (item.prep ? '-back' : '-main'), item.unit)
+    if (!recorded.length) {
+      const preferred = store.id + (item.prep ? '-back' : '-front')
+      return newLine(item.id, areas.find(area => area.id === preferred)?.id ?? areas[0]?.id ?? preferred, item.unit)
+    }
     return recorded.map(row => ({
       ...newLine(item.id, row.areaId, item.unit), stockId: row.id, jarId: row.jarId ?? undefined,
       jarRef: row.label?.jarRef, basisRevision: row.revision, preparedOn: row.label?.preparedOn ?? '',
       useBy: row.label?.useBy ?? '',
     }))
   })
+}
+
+export function restoreCountDraft(saved: CountDraft, fresh: CountDraft, inventory: Inventory, store: Store): CountDraft {
+  const items = new Map(inventory.items.map(item => [item.id, item]))
+  const areas = new Set(inventory.areas.filter(area => area.storeId === store.id).map(area => area.id))
+  const current = new Map<string, DraftLine[]>()
+  const previous = [...(saved.previousLines ?? [])]
+  let updated = false
+  for (const line of saved.lines) {
+    if (areas.has(line.areaId) && items.get(line.itemId)?.units.includes(line.unitId)) {
+      const lines = current.get(line.itemId) ?? []
+      lines.push(line)
+      current.set(line.itemId, lines)
+    } else {
+      updated = true
+      if (line.quantity.trim()) previous.push(line)
+    }
+  }
+  if (!updated && fresh.lines.every(line => current.has(line.itemId))) return saved
+  const lines = [...current.values()].flat()
+  lines.push(...fresh.lines.filter(line => !current.has(line.itemId)))
+  return { ...saved, id: fresh.id, lines, previousLines: previous }
 }
 
 export function asObservation(line: DraftLine) {

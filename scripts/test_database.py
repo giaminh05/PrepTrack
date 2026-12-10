@@ -21,17 +21,17 @@ def run(*command, **options):
 def check_delivery_race(sql):
     actor = str(uuid.uuid4())
     sql(f"""insert into prep.members values ('{actor}','Race fixture','manager',array['norcross','duluth'],true);
-      select prep.bin_id('norcross','norcross-main','frozen-bananas');
-      select prep.bin_id('duluth','duluth-main','frozen-bananas');
-      update prep.stock set quantity=case store_id when 'norcross' then 5 else 1 end where item_id='frozen-bananas';""",
+      select prep.bin_id('norcross','norcross-front','frozen-bananas-bag');
+      select prep.bin_id('duluth','duluth-front','frozen-bananas-bag');
+      update prep.stock set quantity=case store_id when 'norcross' then 5 else 1 end where item_id='frozen-bananas-bag';""",
         capture=True)
     for same_id in (True, False):
         prepared = sql(f"""with created as (
           select (public.preptrack_command('{actor}',gen_random_uuid(),'create_trip',jsonb_build_object(
             'courierId','{actor}','lines',jsonb_build_array(jsonb_build_object(
-              'stockId',id,'destinationAreaId','duluth-main','quantity','{{"value":"2","unitId":"L"}}'::jsonb
+              'stockId',id,'destinationAreaId','duluth-front','quantity','{{"value":"2","unitId":"bag"}}'::jsonb
             )))) #>> '{{value,id}}')::uuid as trip_id
-          from prep.stock where store_id='norcross' and item_id='frozen-bananas'
+          from prep.stock where store_id='norcross' and item_id='frozen-bananas-bag'
         ) select trip_id from created;""", capture=True)
         trip = str(uuid.UUID(prepared.stdout.strip()))
         ids = [uuid.uuid4(), uuid.uuid4()]
@@ -43,7 +43,7 @@ def check_delivery_race(sql):
             ready.wait(timeout=5)
             return sql(f"""select public.preptrack_command('{actor}','{request_id}','record_delivery',
               jsonb_build_object('tripId','{trip}','actualLines',jsonb_build_array(
-                jsonb_build_object('lineId',id,'quantity','{{"value":"2","unitId":"L"}}'::jsonb))))
+                jsonb_build_object('lineId',id,'quantity','{{"value":"2","unitId":"bag"}}'::jsonb))))
               from prep.trip_lines where trip_id='{trip}';""", capture=True, check=False)
 
         with ThreadPoolExecutor(max_workers=2) as worker:
@@ -58,7 +58,7 @@ def check_delivery_race(sql):
         assert postings.stdout.strip() == "2", "exactly one debit and one credit per trip"
 
     final = sql("""select string_agg(store_id || ':' || trim_scale(quantity)::text,',' order by store_id)
-      from prep.stock where item_id='frozen-bananas';""", capture=True)
+      from prep.stock where item_id='frozen-bananas-bag';""", capture=True)
     assert final.stdout.strip() == "duluth:5,norcross:1", "both deliveries posted once"
     print("PASS concurrent delivery retries", flush=True)
 
