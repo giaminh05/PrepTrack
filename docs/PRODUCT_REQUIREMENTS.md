@@ -30,6 +30,8 @@ Both stores use Fridge (Tủ trước) and Walk-in Cooler (Tủ sau). Count entr
 
 Frozen mango, strawberries, dragon fruit, pineapple, grapes, and bananas can be counted in bags or cases. Count both when both are present. Inventory, delivery quantities, and thresholds track each package unit independently. Passion fruit and kumquat use bottles. Durian uses boxes. Frozen corn and fresh produce keep their existing units.
 
+Count entry presents a unit selector for each item with multiple package units. The form shows the quantities and locations for the selected unit and retains entries made in the other unit. A blank line remains uncounted.
+
 Keep historical locations and units from submitted counts and movements. Current stock uses observations at the active locations and in the current units. Amounts recorded with retired locations or units remain in the original reports. Retain the quantities in an incompatible local draft for reference when the employee re-enters them.
 
 ## Discovery and approval process
