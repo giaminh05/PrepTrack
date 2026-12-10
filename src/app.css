@@ -380,6 +380,8 @@ summary { color: var(--ink); cursor: pointer; }
 .count-jar-heading .icon-button { margin: -.3rem -.3rem -.3rem auto; }
 .count-jar-heading .icon-button .icon { width: 1rem; height: 1rem; }
 .count-line-fields { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .75rem; }
+.count-line-fields:has(> .count-remove-location) { flex-wrap: nowrap; gap: .35rem; }
+.count-line-fields:has(> .count-remove-location) .count-inputs { min-width: 0; }
 .count-inputs { display: flex; flex: 1 1 9rem; align-items: end; gap: .5rem; max-width: 22rem; }
 .count-inputs label { min-width: 0; }
 .count-inputs label:first-child { flex: 1 1 5rem; }
@@ -388,7 +390,7 @@ summary { color: var(--ink); cursor: pointer; }
 .count-unit { display: inline-flex; min-height: 44px; align-items: center; color: var(--muted); font-size: .9rem; }
 .count-line-location { flex: 1 1 7rem; min-width: 0; max-width: 14rem; }
 .count-fixed-location { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; }
-.count-fixed-location .icon { width: 1rem; height: 1rem; }
+.count-fixed-location .icon { flex: 0 0 1rem; width: 1rem; height: 1rem; }
 .count-dates { padding: .6rem; border-radius: .65rem; background: var(--soft); }
 .count-add-jar { justify-self: start; padding-inline: .45rem; }
 .count-add-jar .icon { width: 1rem; height: 1rem; }

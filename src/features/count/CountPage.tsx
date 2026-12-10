@@ -62,7 +62,7 @@ function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highli
           onChange={event => edit({ areaId: event.target.value })}>
           {areas.map(area => <option key={area.id} value={area.id}>{areaName(area.name)}</option>)}
         </select></label>}
-      {!item.prep && remove && location && <button type="button" className="icon-button"
+      {!item.prep && remove && location && <button type="button" className="icon-button count-remove-location"
         aria-label={t('countRemoveLocation', { location: areaName(location.name) })} disabled={busy} onClick={remove}>
         <Icon name="close" />
       </button>}
