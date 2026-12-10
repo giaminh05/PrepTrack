@@ -6,6 +6,7 @@ import Icon from '../../components/Icon'
 import PageHeading from '../../components/PageHeading'
 import PinDialog from '../../components/PinDialog'
 import { useNewJarFocus } from '../../components/useNewJarFocus'
+import { sumQuantities } from '../../data/values'
 import { useMutation } from '../../data/useWorkflow'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
@@ -86,7 +87,7 @@ function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highli
 export default function CountPage({ actor, inventory, store, refresh, storeSelector, initialFilter }: {
   actor: Actor; inventory: Inventory; store: Store; refresh: () => void; storeSelector: ReactNode; initialFilter: string
 }) {
-  const { t, date, amount, area: areaName, category: categoryName } = useLocale()
+  const { t, date, amount, unit, area: areaName, category: categoryName } = useLocale()
   const key = [actor.id, store.id].join(':')
   const [editing, setDraft] = useState<CountDraft>()
   const [loaded, setLoaded] = useState(false)
@@ -96,6 +97,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   const [pinOpen, setPinOpen] = useState(false)
   const [filter, setFilter] = useState(initialFilter)
   const [areaFilter, setAreaFilter] = useState('')
+  const [packageChoices, setPackageChoices] = useState<Record<string, string>>({})
   const [expandedCategory, selectCategory] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
   const [onlyRemaining, setOnlyRemaining] = useState(false)
@@ -130,6 +132,9 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     if (invalidLine) document.getElementById(quantityId(invalidLine))?.focus()
   }, [invalidLine])
 
+  function choosePackage(productId: string, itemId: string) {
+    setPackageChoices(current => current[productId] === itemId ? current : { ...current, [productId]: itemId })
+  }
   function setLines(lines: DraftLine[]) {
     const next = { ...draft, id: crypto.randomUUID(), lines }
     setDraft(next)
@@ -156,10 +161,12 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     if (busy || !hasEntries) return
     const invalid = draft.lines.find(line => line.quantity.trim() && !validCountQuantity(line.quantity))
     if (invalid) {
+      const item = itemById.get(invalid.itemId)
       setFilter('')
       setAreaFilter('')
       setOnlyRemaining(false)
-      selectCategory(itemById.get(invalid.itemId)?.category ?? null)
+      selectCategory(item?.category ?? null)
+      if (item?.productId) choosePackage(item.productId, item.id)
       setInvalidLine(invalid.key)
       return
     }
@@ -187,12 +194,25 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   const hasEntries = draft.lines.some(line => line.quantity.trim())
   const query = filter.trim().toLocaleLowerCase()
   const groups = new Map<string, Map<string, CountItem>>()
+  const packagesByProduct = new Map<string, Item[]>()
+  for (const item of inventory.items) {
+    if (!item.productId) continue
+    const packages = packagesByProduct.get(item.productId) ?? []
+    packages.push(item)
+    packagesByProduct.set(item.productId, packages)
+  }
+  const packageAmounts = new Map<string, string[]>()
   const itemLineCounts = new Map<string, number>()
   for (const line of draft.lines) {
     const number = (itemLineCounts.get(line.itemId) ?? 0) + 1
     itemLineCounts.set(line.itemId, number)
     const item = itemById.get(line.itemId)
     const productId = item?.productId ?? line.itemId
+    if (item?.productId && isRecorded(line)) {
+      const values = packageAmounts.get(item.id) ?? []
+      values.push(line.quantity.trim().replace(',', '.'))
+      packageAmounts.set(item.id, values)
+    }
     if (!item || (areaFilter && line.areaId !== areaFilter) || !item.name.toLocaleLowerCase().includes(query)
       || (onlyRemaining && productId !== focusedItem && isRecorded(line))) continue
     let group = groups.get(item.category)
@@ -204,6 +224,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     entry.rows.push({ item, line, number })
     group.set(productId, entry)
   }
+  const filteredArea = areas.find(area => area.id === areaFilter)
   const firstCategory = groups.keys().next().value
 
   return <>
@@ -223,6 +244,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
       ? <div className="notice count-confirmation" role="status">
         <Icon name="check" /><span>{t(message)}{submitter && <small className="count-submitter">{t('countSavedBy', { name: submitter })}</small>}</span><button type="button" onClick={() => {
           setDraft(undefined)
+          setPackageChoices({})
           setMessage('')
         }}>{t('newCount')}</button>
       </div> : <>
@@ -264,25 +286,55 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
             </button>}
           </h2>
           <div id={sectionId} className="count-lines" hidden={!open}>
-            {open && Array.from(items, ([productId, { item, rows }]) => <article className="count-item" key={productId}
-              onFocusCapture={() => setFocusedItem(productId)} onBlurCapture={event => {
-                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setFocusedItem(null)
-              }}>
-              <h3>{item.name}</h3>
-              {rows.map(({ item: variant, line, number }) => {
-                const multiple = (itemLineCounts.get(variant.id) ?? 0) > 1
-                return <CountLine key={line.key} line={line} item={variant} areas={areas}
-                  jarName={line.jarRef ?? t('jarNumber', { number })} multiple={multiple}
-                  busy={busy} invalid={invalidLine === line.key} highlight={newJarInput === quantityId(line.key)}
-                  edit={patch => edit(line, patch)}
-                  remove={!line.stockId && multiple ? () => setLines(draft.lines.filter(row => row.key !== line.key)) : undefined}
-                  addLocation={!variant.prep && !multiple ? areaId => addLine(variant, areaId) : undefined} />
-              })}
-              {item.prep && <button type="button" className="text-button count-add-jar" disabled={busy}
-                onClick={() => addLine(item, rows[rows.length - 1].line.areaId)}>
-                <Icon name="plus" />{t('addJar')}
-              </button>}
-            </article>)}
+            {open && Array.from(items, ([productId, { item, rows }]) => {
+              const packages = packagesByProduct.get(productId) ?? []
+              const chosen = packages.find(option => option.id === packageChoices[productId])
+              const addAt = chosen && filteredArea && !draft.lines.some(line => line.itemId === chosen.id
+                && line.areaId === filteredArea.id) ? filteredArea : undefined
+              const firstPackage = (rows.find(({ line }) => line.quantity.trim()) ?? rows[0]).item
+              const selectedPackage = chosen && (addAt || rows.some(row => row.item.id === chosen.id)) ? chosen : firstPackage
+              const hasPackagePicker = packages.length > 1
+              const visibleRows = hasPackagePicker ? rows.filter(row => row.item.id === selectedPackage.id) : rows
+              const otherAmounts = hasPackagePicker ? packages.flatMap(option => {
+                const values = packageAmounts.get(option.id)
+                return option.id !== selectedPackage.id && values ? [amount(sumQuantities(values), option.unit)] : []
+              }) : []
+              return <article className="count-item" key={productId}
+                onFocusCapture={() => {
+                  if (hasPackagePicker) choosePackage(productId, selectedPackage.id)
+                  setFocusedItem(productId)
+                }} onBlurCapture={event => {
+                  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setFocusedItem(null)
+                }}>
+                <div className="count-item-heading">
+                  <h3>{item.name}</h3>
+                  {hasPackagePicker && <label className="count-package">{t('unit')}
+                    <select value={selectedPackage.id} aria-label={t('itemUnit', { item: item.name })} disabled={busy}
+                      onChange={event => choosePackage(productId, event.target.value)}>
+                      {packages.map(option => <option key={option.id} value={option.id}>{unit(option.unit)}</option>)}
+                    </select>
+                  </label>}
+                </div>
+                {visibleRows.map(({ item: variant, line, number }) => {
+                  const multiple = (itemLineCounts.get(variant.id) ?? 0) > 1
+                  return <CountLine key={line.key} line={line} item={variant} areas={areas}
+                    jarName={line.jarRef ?? t('jarNumber', { number })} multiple={multiple}
+                    busy={busy} invalid={invalidLine === line.key} highlight={newJarInput === quantityId(line.key)}
+                    edit={patch => edit(line, patch)}
+                    remove={!line.stockId && multiple ? () => setLines(draft.lines.filter(row => row.key !== line.key)) : undefined}
+                    addLocation={!variant.prep && !multiple ? areaId => addLine(variant, areaId) : undefined} />
+                })}
+                {addAt && visibleRows.length === 0 && <button type="button" className="text-button count-add-jar" disabled={busy}
+                  onClick={() => addLine(selectedPackage, addAt.id)}>
+                  <Icon name="plus" />{t('countAddLocation', { location: areaName(addAt.name) })}
+                </button>}
+                {otherAmounts.length > 0 && <small>{t('recordedPackages', { amount: otherAmounts.join(' · ') })}</small>}
+                {item.prep && <button type="button" className="text-button count-add-jar" disabled={busy}
+                  onClick={() => addLine(item, rows[rows.length - 1].line.areaId)}>
+                  <Icon name="plus" />{t('addJar')}
+                </button>}
+              </article>
+            })}
           </div>
         </section>
       })}
