@@ -1,7 +1,19 @@
--- New trips retain manager entry order. Existing trips use their previous display order.
+-- New trips retain manager entry order. Recover it for existing trips that still need action.
 alter table prep.trip_lines
   add column line_number smallint check (line_number between 1 and 80),
   add unique (trip_id,line_number);
+
+with planned_lines as (
+  select t.id as trip_id,(line.value->>'stockId')::uuid as stock_id,line.ordinality::smallint as line_number
+  from prep.trips t
+  join prep.commands c on c.action='create_trip' and c.response#>>'{value,id}'=t.id::text
+  cross join lateral jsonb_array_elements(
+    case when jsonb_typeof(c.payload->'lines')='array' then c.payload->'lines' else '[]'::jsonb end
+  ) with ordinality as line(value,ordinality)
+  where t.state in ('open','needs_review')
+)
+update prep.trip_lines l set line_number=p.line_number
+from planned_lines p where l.trip_id=p.trip_id and l.stock_id=p.stock_id;
 
 create or replace function prep.create_trip(actor prep.members,payload jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
