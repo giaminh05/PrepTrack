@@ -35,3 +35,18 @@ test('the manager can view either store and the combined inventory', async ({ pa
   await page.getByRole('button', { name: 'Xem tồn Duluth' }).click()
   await expect(page.getByText('3 L', { exact: true })).toBeVisible()
 })
+
+test('switching the prep store resets the form and keeps focus on the store selector', async ({ page }) => {
+  await installFixture(page)
+  await login(page)
+  await page.getByRole('link', { name: 'Làm mẻ', exact: true }).click()
+  const store = page.getByLabel('Chi nhánh thao tác')
+  const quantity = page.getByLabel('Hũ 1 số lượng')
+  await expect(store).toHaveValue('norcross')
+  await quantity.fill('3')
+  await store.focus()
+  await store.selectOption('duluth')
+  await expect(page.getByRole('heading', { name: 'Hũ đang có tại Duluth' })).toBeVisible()
+  await expect(store).toBeFocused()
+  await expect(quantity).toHaveValue('')
+})

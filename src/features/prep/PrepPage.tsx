@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import type { Inventory, JarLabel as Label, StockRow, Store, UserContext } from '../../../supabase/functions/_shared/contracts'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
 import DateField from '../../components/DateField'
 import Icon from '../../components/Icon'
-import PageHeading from '../../components/PageHeading'
 import { useNewJarFocus } from '../../components/useNewJarFocus'
 import { useMutation } from '../../data/useWorkflow'
 import PinDialog from '../../components/PinDialog'
@@ -130,8 +129,8 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
   </>
 }
 
-export default function PrepPage({ context, inventory, store, refresh, storeSelector }: {
-  context: UserContext; inventory: Inventory; store: Store; refresh: () => void; storeSelector: ReactNode
+export default function PrepPage({ context, inventory, store, refresh }: {
+  context: UserContext; inventory: Inventory; store: Store; refresh: () => void
 }) {
   const { t, date, amount } = useLocale()
   const [preview, setPreview] = useState<{ jars: Label[]; index: number }>()
@@ -149,7 +148,6 @@ export default function PrepPage({ context, inventory, store, refresh, storeSele
   }
 
   return <>
-    <PageHeading title={t('prep')} detail={<><Icon name="pin" />{store.name}</>} actions={storeSelector} />
     {message && <p className="notice" role="status">{t(message)}</p>}
     {pending && <div className="notice">
       <span>{t('jarPending', { ref: pending.jarRef })}</span>

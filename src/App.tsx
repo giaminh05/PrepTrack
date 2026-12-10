@@ -10,6 +10,7 @@ import { georgiaDay } from './data/values'
 import { useLocale } from './locale'
 import type { MessageKey } from './messages'
 import Icon from './components/Icon'
+import PageHeading from './components/PageHeading'
 import { clearPushEnrollment, disableDevicePush, syncPushActor } from './features/alerts/pushSubscriptions'
 import InventoryPage from './features/inventory/InventoryPage'
 
@@ -234,8 +235,11 @@ export default function App() {
               workStores={allowedStores} workingStore={store} stationStoreId={pinnedStore} manager={actor?.role === 'manager'} />
               : view === 'count' && store ? <CountPage key={currentId + ':' + store.id + ':' + itemFilter} actor={activeData.context.actor} store={store}
                 inventory={activeData.inventory} refresh={refresh} storeSelector={storeSelector} initialFilter={itemFilter} />
-              : view === 'prep' && store ? <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store}
-                inventory={activeData.inventory} refresh={refresh} storeSelector={storeSelector} />
+              : view === 'prep' && store ? <>
+                <PageHeading title={t('prep')} detail={<><Icon name="pin" />{store.name}</>} actions={storeSelector} />
+                <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store}
+                  inventory={activeData.inventory} refresh={refresh} />
+              </>
               : view === 'transfer' ? <TransferPage key={currentId} context={activeData.context} inventory={activeData.inventory} refresh={refresh} />
               : actor?.role !== 'manager' ? <p className="panel">{t('permissionError')}</p>
               : view === 'staff' ? <StaffPage key={actor.id} managerId={actor.id} refresh={refresh} />

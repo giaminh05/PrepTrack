@@ -26,7 +26,7 @@
   --accent-soft: #e2f1e8;
   --accent-ink: #124d38;
   --border: #d7e1da;
-  --field-border: #81968b;
+  --field-border: #71897b;
   --focus: #206b4f;
   --warning: #744409;
   --warning-bg: #fff1d9;
@@ -36,6 +36,7 @@
   --rail-text: #dce8e0;
   --rail-hover: #294038;
   --rail-active: #e2f1e8;
+  --rail-focus: #a9dabd;
   --rail-width: 13.25rem;
   --header-size: 4.25rem;
   --dock-size: 0rem;
@@ -192,6 +193,7 @@ summary { color: var(--ink); cursor: pointer; }
   border-radius: .5rem;
 }
 .skip-content:focus { transform: none; }
+.brand-panel, .navigation { --focus: var(--rail-focus); }
 .brand-panel {
   grid-area: brand;
   display: flex;
@@ -313,8 +315,8 @@ summary { color: var(--ink); cursor: pointer; }
 .stock-browser, .stock-tools { display: grid; gap: .8rem; min-width: 0; }
 .stock-tools { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem; }
 .stock-scope { justify-self: start; }
-.stock-search { display: flex; gap: .6rem; align-items: stretch; }
-.stock-search label { flex: 1 1 12rem; }
+.stock-search { display: flex; flex-wrap: wrap; gap: .6rem; align-items: stretch; }
+.stock-search label { flex: 1 1 10rem; }
 .stock-search button { flex: 0 0 auto; }
 .stock-meta { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .85rem; }
 .stock-meta .icon { width: .95rem; height: .95rem; }
@@ -500,6 +502,7 @@ details[open] > summary { margin-bottom: .45rem; }
   .account-name { max-width: 6.2rem; }
   .timezone-chip { order: 3; flex-basis: 100%; font-size: .75rem; min-height: 1.2rem; }
   .navigation {
+    --focus: var(--accent);
     position: fixed;
     inset: auto 0 0;
     z-index: 4;
@@ -544,7 +547,6 @@ details[open] > summary { margin-bottom: .45rem; }
   .account-name { display: none; }
   .staff-link { width: 44px; padding: 0; }
   .staff-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .stock-search label { flex-basis: 0; }
   .count-workspace { gap: .625rem; padding: .7rem .75rem calc(var(--dock-size) + 1rem); }
   .count-heading h1 { font-size: 1.6rem; }
   .count-heading .page-detail { margin-top: .16rem; font-size: .8rem; }
