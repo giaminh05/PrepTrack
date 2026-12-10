@@ -1,5 +1,5 @@
-# Android print calibration
+# Phone label print calibration
 
-Use the synthetic jar in the Chromium label test to produce a single page at 2.25 × 1.25 inches. Confirm the store phone is on the same permitted network as the Chowbus printer and the installed Android print service recognizes it. The machine sticker establishes thermal, USB + Ethernet, and ZPL. Check the actual media width, height, and usable edge margins before confirming the profile.
+Save the label PDF from a synthetic jar. It has one 2.25 × 1.25 inch page. Confirm whether the store phone's print service recognizes the Chowbus printer and offers a matching paper size. The machine sticker establishes thermal, USB + Ethernet, and ZPL. Check the actual media width, height, and usable edge margins before confirming the profile.
 
-Record the Android version, printer make/model or DPI if available, selected print service, size setting, and actual result in the pilot notes. Press the PWA's print action for one saved test jar. Verify one physical label, Vietnamese characters in the maker name, quantity, preparation and expiry dates, and the jar reference. Use only the test label. Confirm a reprint preserves the saved data and creates no inventory movement.
+Record the phone OS version, printer make/model or DPI if available, selected print service, size setting, and actual result in the pilot notes. Print one synthetic label from its PDF or through the PWA's browser print option. Measure the physical output and check the Vietnamese characters in the maker name, the quantity, both dates, and the jar reference. Confirm a reprint preserves the saved data and creates no inventory movement.

@@ -16,7 +16,7 @@ Normal navigation changes views in the current document. The browser Back and Fo
 
 Support Android and iPhone with the same installable PWA and one light theme. The owner identified The Bếp Norcross Reservations as a visual reference. PrepTrack uses its cream background and green accents.
 
-Managers can start a batch while assignments load. The arrival of the assignment list preserves the current batch entries. When staff save a batch, the print preview lets them move through each saved jar. Each print action uses the selected jar's quantity, preparer, preparation date, and use-by date on one label. The delivery screen surfaces active trips ahead of history and shows the recorded amount when the courier finishes a trip.
+Managers can start a batch while assignments load. The arrival of the assignment list preserves the current batch entries. On narrow screens the preparation date and storage location have separate rows. When staff save a batch, the label preview lets them move through each saved jar. Each jar has a downloadable, single-page PDF at 2.25 × 1.25 inches with its quantity, preparer, preparation date, and use-by date. The delivery screen surfaces active trips ahead of history and shows the recorded amount when the courier finishes a trip.
 
 ## Discovery and approval process
 

@@ -74,7 +74,7 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
       {jobs.map(entry => <option key={entry.id} value={entry.id}>{entry.itemName} · {entry.assignedTo}</option>)}</select></label>}
     {!job && <label>{t('item')}<select value={itemId} onChange={event => setItemId(event.target.value)}>
       {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-    <div className="form-grid"><label>{t('preparedOn')}<input name="day" type="date" defaultValue={store.today} max={store.today} required /></label>
+    <div className="batch-details"><label>{t('preparedOn')}<input name="day" type="date" defaultValue={store.today} max={store.today} required /></label>
       <label>{t('place')}<select name="area" defaultValue={store.id + '-back'}>
         {areas.map(area => <option key={area.id} value={area.id}>{areaName(area.name)}</option>)}</select></label></div>
     {Array.from({ length: rows }, (_, i) => <fieldset className="jar-input" key={i}>

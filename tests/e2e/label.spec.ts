@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { installFixture, login } from './fixture'
 
@@ -16,6 +17,17 @@ test('a saved jar opens a correctly sized single-label preview', async ({ page }
   await expect(dialog).toContainText('Hà mẫu')
   await expect(dialog).toContainText('3 L')
   await expect(dialog).toContainText('12/02/2026')
+  await expect(dialog.getByText('Khổ tem 2.25 × 1.25 inch', { exact: true })).toBeVisible()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'), dialog.getByRole('link', { name: 'Lưu tem PDF' }).click(),
+  ])
+  expect(download.suggestedFilename()).toBe('PrepTrack-H101.pdf')
+  const exported = await readFile(await download.path(), 'latin1')
+  expect(exported).toMatch(/^%PDF-1\.4/)
+  expect(exported).toMatch(/\/MediaBox\s*\[0 0 162 90\]/)
+  expect(exported.match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+  await expect(dialog.locator('img.label-artwork')).toBeVisible()
+
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
   const media = /\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/.exec(pdf)
   expect(media).not.toBeNull()
@@ -31,6 +43,7 @@ test('a saved jar opens a correctly sized single-label preview', async ({ page }
   await expect(englishLabel).toContainText('Prepared by Hà mẫu')
   await expect(englishLabel).toContainText('Use by')
   await expect(englishLabel).toContainText('12/02/2026')
+  await expect(englishLabel.getByRole('link', { name: 'Save label PDF' })).toBeVisible()
 })
 
 test('a multi-jar batch offers each saved label in the same print dialog', async ({ page }) => {
@@ -51,9 +64,14 @@ test('a multi-jar batch offers each saved label in the same print dialog', async
   const dialog = page.getByRole('dialog', { name: 'Xem tem' })
   await expect(dialog).toContainText('H101')
   await expect(dialog).toContainText('3 L')
+  const pdfLink = dialog.getByRole('link', { name: 'Lưu tem PDF' })
+  await expect(pdfLink).toHaveAttribute('download', 'PrepTrack-H101.pdf')
+  const firstArtwork = await dialog.locator('img.label-artwork').getAttribute('src')
   await dialog.getByRole('button', { name: 'Tem tiếp theo' }).click()
   await expect(dialog).toContainText('H102')
   await expect(dialog).toContainText('2 L')
+  await expect(pdfLink).toHaveAttribute('download', 'PrepTrack-H102.pdf')
+  await expect(dialog.locator('img.label-artwork')).not.toHaveAttribute('src', firstArtwork!)
   await expect(dialog.getByRole('button', { name: 'Tem tiếp theo' })).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
@@ -90,4 +108,23 @@ test('a delayed assignment list keeps the manager’s current batch entries', as
     await expect(page.getByLabel('Đơn vị hũ 1')).toHaveValue('qt')
     await expect(page.getByLabel('Ngày làm', { exact: true })).toHaveValue('2026-11-25')
   } finally { release() }
+})
+
+test('the prep date and storage fields stack without overlapping on small phones', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 650 })
+  await installFixture(page)
+  await login(page)
+  await page.getByRole('link', { name: 'Làm mẻ' }).click()
+  const date = page.getByLabel('Ngày làm', { exact: true })
+  const storage = page.getByRole('combobox', { name: 'Để tại', exact: true })
+  await expect(date).toBeVisible()
+  await expect(storage).toBeVisible()
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 650 })
+    const day = (await date.boundingBox())!
+    const place = (await storage.boundingBox())!
+    expect(day.y + day.height).toBeLessThan(place.y)
+    expect(day.x + day.width).toBeLessThanOrEqual(width)
+    expect(day.width).toBeGreaterThan(220)
+  }
 })

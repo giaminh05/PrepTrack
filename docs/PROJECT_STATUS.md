@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-09 (Asia/Bangkok).
+Last updated: 2026-12-10 (Asia/Bangkok).
 
 ## Current phase
 
@@ -13,6 +13,8 @@ The owner added [PT-09](PRODUCT_REQUIREMENTS.md#pt-09-language-and-store-time) f
 The owner requested a phone usability redesign. The `feat/preptrack-mobile-redesign` branch implements [PT-10](PRODUCT_REQUIREMENTS.md#pt-10-phone-workflows). The [owner-only demo](https://preptrack-bilingual-demo.earnedsage16.chatgpt.site) uses synthetic data stored in the browser. See [redesign verification](VALIDATION.md#phone-interface-redesign).
 
 The owner approved faster navigation, a smaller stock-count header, and the fix for prep fields lost during a slow assignment load. See [workflow and performance verification](VALIDATION.md#same-document-navigation-and-prep-entry).
+
+The iPhone prep form gives each date and storage control its own row on small screens. The label preview can download a 2.25 × 1.25 inch PDF for the selected jar. See [form and label verification](VALIDATION.md#small-phone-prep-form-and-label-pdf).
 
 ## Verification status
 
