@@ -13,7 +13,8 @@ import JarLabel from '../prep/JarLabel'
 type TripLine = {
   id: string; stockId: string; itemName: string; unit: string; plannedQuantity: string
   actualQuantity: string | null; sourceQuantity: string | null; sourceRevision: number | null
-  label: Pick<Label, 'id' | 'useBy'> | null
+  sourceJarRef?: string | null
+  label: (Pick<Label, 'id' | 'useBy'> & Partial<Pick<Label, 'jarRef'>>) | null
   destinationLabel: Label | null; destinationArea: string
 }
 type Trip = {
@@ -22,6 +23,11 @@ type Trip = {
 }
 const labels = { open: 'waitingDelivery', delivered: 'delivered', needs_review: 'reviewDelivery', cancelled: 'cancelled' } as const
 const numberInput = (value: FormDataEntryValue | null) => String(value ?? '').trim().replace(',', '.')
+
+function tripLineName(line: TripLine) {
+  const reference = line.sourceJarRef ?? line.label?.jarRef
+  return reference ? line.itemName + ' · ' + reference : line.itemName
+}
 
 function CreateTrip({ context, inventory, done }: { context: UserContext; inventory: Inventory; done: () => void }) {
   const { t } = useLocale()
@@ -106,9 +112,12 @@ function CourierForm({ trip, actor, done }: { trip: Trip; actor: UserContext['ac
   }
   return <><form className="stack courier-form" onSubmit={submit}>
     <p className="muted">{t('deliveryHelp')}</p>
-    {trip.lines.map(line => <label key={line.id}>{t('actualAmount', { item: line.itemName })} ({unit(line.unit)})
-      <input aria-label={t('actualAmount', { item: line.itemName })} name={line.id} inputMode="decimal" defaultValue={line.plannedQuantity} required />
-    </label>)}
+    {trip.lines.map(line => {
+      const label = t('actualAmount', { item: tripLineName(line) })
+      return <label key={line.id}>{label} ({unit(line.unit)})
+        <input aria-label={label} name={line.id} inputMode="decimal" defaultValue={line.plannedQuantity} required />
+      </label>
+    })}
     <button disabled={busy}><Icon name="check" />{t('delivered')}</button>
     {error && !pending && <p role="alert" className="error">{error}</p>}
   </form>
@@ -142,7 +151,7 @@ function CorrectTrip({ trip, reload, done }: { trip: Trip; reload: () => void; d
   </summary>
     <form className="stack" onSubmit={submit}>
       {review && trip.lines.filter(line => Number(line.actualQuantity) > 0).map(line =>
-        <label key={line.id}>{t('countSource', { item: line.itemName, unit: unit(line.unit) })}
+        <label key={line.id}>{t('countSource', { item: tripLineName(line), unit: unit(line.unit) })}
           <input inputMode="decimal" placeholder={line.sourceQuantity ?? undefined} value={observations[line.stockId]?.value ?? ''}
             onChange={event => {
               if (line.sourceRevision === null) return
@@ -177,7 +186,7 @@ export default function TransferPage({ context, inventory, refresh }: {
       <div className="item-title"><div><strong>{trip.courierName}</strong><br /><small>{time(trip.deliveredAt ?? trip.createdAt)}</small></div>
         <span className={'status' + (trip.state === 'needs_review' ? ' status-warn' : '')}>{t(labels[trip.state])}</span></div>
       {trip.lines.map(line => <div className="item-row" key={line.id}>
-        <div><strong>{line.itemName}</strong><small>{area(line.destinationArea)} {line.label && '· ' + t('useBy') + ' ' + date(line.label.useBy)}</small></div>
+        <div><strong>{tripLineName(line)}</strong><small>{area(line.destinationArea)} {line.label && '· ' + t('useBy') + ' ' + date(line.label.useBy)}</small></div>
         <div className="amount">{line.actualQuantity === null ? amount(line.plannedQuantity, line.unit) :
           t('deliveredAmount', { amount: amount(line.actualQuantity, line.unit) })}
         {line.destinationLabel && line.destinationLabel.id !== line.label?.id &&

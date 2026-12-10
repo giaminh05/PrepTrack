@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { installFixture, login, person } from './fixture'
+import { duluthPhone, installFixture, login, person } from './fixture'
 
 test('courier records the actual quantity on the assigned trip', async ({ page }) => {
   let delivered = false
@@ -21,4 +21,38 @@ test('courier records the actual quantity on the assigned trip', async ({ page }
   await page.getByRole('button', { name: 'Đã giao', exact: true }).click()
   await expect(page.getByText('Thực giao 2 L')).toBeVisible()
   expect(submitted).toMatchObject({ tripId: 'trip-fixture', actualLines: [{ lineId: 'line-fixture', quantity: { value: '2', unitId: 'L' } }] })
+})
+
+test('the store phone identifies identical jars by their printed references', async ({ page }) => {
+  let submitted: unknown
+  await installFixture(page, command => {
+    if (command.action === 'read_trips') return [{
+      id: 'two-jars', state: submitted ? 'delivered' : 'open', courierId: 'employee', courierName: 'Quỳnh Anh',
+      createdAt: '2026-12-08T12:00:00Z', deliveredAt: null, resolution: null,
+      lines: ['H2', 'H1'].map((sourceJarRef, index) => ({
+        id: sourceJarRef, stockId: 'stock-' + sourceJarRef, itemName: 'Classic Milk Tea', unit: 'L', sourceJarRef,
+        plannedQuantity: '3', actualQuantity: submitted ? (index === 0 ? '0' : '3') : null,
+        sourceQuantity: null, sourceRevision: null, label: { id: 'jar-' + sourceJarRef, useBy: '2026-12-15' },
+        destinationLabel: null, destinationArea: 'Tủ sau',
+      })),
+    }]
+    if (command.action === 'record_delivery') { submitted = command.payload; return { id: 'two-jars', state: 'delivered' } }
+    return undefined
+  }, duluthPhone)
+  await login(page)
+  await page.getByRole('link', { name: 'Giao hàng', exact: true }).tap()
+  const trip = page.locator('.trip-card')
+  await expect(trip.locator('.item-row strong')).toHaveText(['Classic Milk Tea · H2', 'Classic Milk Tea · H1'])
+  await trip.getByLabel('Classic Milk Tea · H2 thực giao', { exact: true }).fill('0')
+  await expect(trip.getByLabel('Classic Milk Tea · H1 thực giao', { exact: true })).toHaveValue('3')
+  await trip.getByRole('button', { name: 'Đã giao', exact: true }).tap()
+  const pin = page.getByRole('dialog', { name: 'Nhập PIN nhân viên' })
+  await pin.getByLabel('PIN 4 số').fill('0426')
+  await pin.getByRole('button', { name: 'Đã giao', exact: true }).tap()
+  const posted = trip.locator('.item-row').filter({ hasText: 'Classic Milk Tea · H1' })
+  await expect(posted).toContainText('Thực giao 3 L')
+  expect(submitted).toMatchObject({ tripId: 'two-jars', actualLines: [
+    { lineId: 'H2', quantity: { value: '0', unitId: 'L' } },
+    { lineId: 'H1', quantity: { value: '3', unitId: 'L' } },
+  ] })
 })

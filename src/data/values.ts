@@ -18,10 +18,12 @@ export function toFixedUnits(value: string): bigint {
   const [whole, fractional = ''] = value.split('.')
   return BigInt(whole) * scale + BigInt(fractional.padEnd(9, '0'))
 }
-export function sumQuantities(values: string[]): string {
-  const total = values.reduce((sum, value) => sum + toFixedUnits(value), 0n)
+export function fromFixedUnits(total: bigint): string {
   const fractional = (total % scale).toString().padStart(9, '0').replace(/0+$/, '')
   return (total / scale).toString() + (fractional ? '.' + fractional : '')
+}
+export function sumQuantities(values: string[]): string {
+  return fromFixedUnits(values.reduce((sum, value) => sum + toFixedUnits(value), 0n))
 }
 
 export function labelDate(value: string) {

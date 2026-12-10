@@ -19,8 +19,12 @@ declare
   result jsonb;
   batch jsonb;
   inbound_bin uuid;
+  other_bin uuid;
+  first_jar_ref text;
+  second_jar_ref text;
   trip uuid;
   line uuid;
+  other_line uuid;
   report uuid;
   account uuid;
   branch text;
@@ -85,8 +89,11 @@ begin
   end;
 
   result := public.preptrack_session_command(norcross,gen_random_uuid(),'finish_prep',
-    jsonb_set(batch,'{areaId}','"norcross-back"'),original_pin);
-  select id into strict inbound_bin from prep.stock where jar_id=(result#>>'{value,jars,0,id}')::uuid and store_id='norcross';
+    batch || jsonb_build_object('areaId','norcross-back','jars',jsonb_build_array(batch#>'{jars,0}',batch#>'{jars,0}')),original_pin);
+  select id into strict inbound_bin from prep.stock where jar_id=(result#>>'{value,jars,1,id}')::uuid and store_id='norcross';
+  select id into strict other_bin from prep.stock where jar_id=(result#>>'{value,jars,0,id}')::uuid and store_id='norcross';
+  first_jar_ref := result#>>'{value,jars,1,jarRef}';
+  second_jar_ref := result#>>'{value,jars,0,jarRef}';
 
   insert into prep.thresholds(item_id,scope,amount) values
     ('classic-milk-tea','norcross',20),('classic-milk-tea','duluth',20),('classic-milk-tea','combined',20);
@@ -112,10 +119,17 @@ begin
   assert jsonb_array_length(result->'lowFlags')=3 and result->'lowFlags' @> '[{"scope":"combined"}]';
 
   result := public.preptrack_session_command(manager,gen_random_uuid(),'create_trip',jsonb_build_object('courierId',staff,
-    'lines',jsonb_build_array(jsonb_build_object('stockId',inbound_bin,'destinationAreaId','duluth-back',
-      'quantity','{"value":"3","unitId":"L"}'::jsonb))));
+    'lines',jsonb_build_array(
+      jsonb_build_object('stockId',inbound_bin,'destinationAreaId','duluth-back','quantity','{"value":"3","unitId":"L"}'::jsonb),
+      jsonb_build_object('stockId',other_bin,'destinationAreaId','duluth-back','quantity','{"value":"3","unitId":"L"}'::jsonb))));
   trip := (result#>>'{value,id}')::uuid;
-  select id into strict line from prep.trip_lines where trip_id=trip;
+  select id into strict line from prep.trip_lines where trip_id=trip and stock_id=inbound_bin;
+  select id into strict other_line from prep.trip_lines where trip_id=trip and stock_id=other_bin;
+  for account in select unnest(array[norcross,duluth,manager]) loop
+    result := public.preptrack_session_command(account,null,'read_trips','{}')->'value';
+    assert result#>>'{0,lines,0,id}'=line::text and result#>>'{0,lines,0,sourceJarRef}'=first_jar_ref;
+    assert result#>>'{0,lines,1,id}'=other_line::text and result#>>'{0,lines,1,sourceJarRef}'=second_jar_ref;
+  end loop;
   result := public.preptrack_session_command(duluth,null,'read_trips','{}')->'value';
   assert jsonb_array_length(result)=1;
   assert result#>>'{0,lines,0,plannedQuantity}'='3';
@@ -126,11 +140,19 @@ begin
   assert result#>>'{0,lines,0,sourceQuantity}'='3' and result#>>'{0,lines,0,sourceRevision}' is not null;
   assert result#>>'{0,lines,0,label,makerName}'='Quỳnh Anh';
   result := public.preptrack_session_command(duluth,gen_random_uuid(),'record_delivery',jsonb_build_object('tripId',trip,
-    'actualLines',jsonb_build_array(jsonb_build_object('lineId',line,'quantity','{"value":"3","unitId":"L"}'::jsonb))),
-    original_pin);
+    'actualLines',jsonb_build_array(
+      jsonb_build_object('lineId',other_line,'quantity','{"value":"0","unitId":"L"}'::jsonb),
+      jsonb_build_object('lineId',line,'quantity','{"value":"3","unitId":"L"}'::jsonb))),original_pin);
   assert result#>>'{value,state}'='delivered';
   assert (select quantity=0 from prep.stock where id=inbound_bin);
+  assert (select quantity=3 from prep.stock where id=other_bin);
   assert (select sum(quantity)=8 from prep.stock where store_id='duluth' and item_id='classic-milk-tea');
+
+  update prep.trip_lines set line_number=null where trip_id=trip;
+  result := public.preptrack_session_command(duluth,null,'read_trips','{}')->'value';
+  assert result#>'{0,lines}' @> jsonb_build_array(
+    jsonb_build_object('sourceJarRef',first_jar_ref,'actualQuantity','3'),
+    jsonb_build_object('sourceJarRef',second_jar_ref,'actualQuantity','0'));
 
   perform public.preptrack_session_command(manager,gen_random_uuid(),'reset_staff_pin',jsonb_build_object('staffId',staff),reset_pin);
   assert public.preptrack_session_command(duluth,receipt,'finish_prep',batch,original_pin)->>'status'='pin_invalid';

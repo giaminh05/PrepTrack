@@ -1,10 +1,29 @@
 import { useState } from 'react'
-import type { Inventory, Item, Store } from '../../../supabase/functions/_shared/contracts'
+import type { Inventory, Item, StockRow, Store } from '../../../supabase/functions/_shared/contracts'
 import Icon from '../../components/Icon'
 import PageHeading from '../../components/PageHeading'
-import { sumQuantities } from '../../data/values'
+import { fromFixedUnits, toFixedUnits } from '../../data/values'
 import { useLocale } from '../../locale'
 import { appRoute } from '../../navigation'
+
+function stockAmounts(rows: StockRow[], storeDays: ReadonlyMap<string, string>) {
+  let physical = 0n
+  let usable = 0n
+  let expired = 0n
+  let held = 0n
+  for (const row of rows) {
+    const quantity = toFixedUnits(row.quantity)
+    const usableQuantity = toFixedUnits(row.usable)
+    physical += quantity
+    usable += usableQuantity
+    const unavailable = quantity - usableQuantity
+    if (unavailable <= 0n) continue
+    const today = storeDays.get(row.storeId)
+    if (today && row.label?.useBy && !row.label.needsReview && row.label.useBy < today) expired += unavailable
+    else held += unavailable
+  }
+  return { physical, usable, expired, held }
+}
 
 export default function InventoryPage({ inventory, refresh, workingStore, workStores, stationStoreId, manager }: {
   inventory: Inventory
@@ -23,6 +42,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
   const search = query.trim().toLocaleLowerCase()
   const scope = inventory.stores.find(store => store.id === storeId)
   const countStore = workStores.find(store => store.id === storeId) ?? workingStore
+  const storeDays = new Map(inventory.stores.map(store => [store.id, store.today]))
   const lowByItem = new Map<string, string[]>()
 
   for (const flag of inventory.lowFlags ?? []) {
@@ -112,11 +132,17 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
                 {recordedVariants.length === 0 ? <strong className="muted unknown-amount">{t('unrecorded')}</strong>
                   : recordedVariants.map(variant => {
                     const rows = rowsByItem.get(variant.id) ?? []
-                    const usable = sumQuantities(rows.map(row => row.usable))
-                    const physical = sumQuantities(rows.map(row => row.quantity))
+                    const { physical, usable, expired, held } = stockAmounts(rows, storeDays)
+                    const usableAmount = amount(fromFixedUnits(usable), variant.unit)
                     return <div key={variant.id}>
-                      <strong>{amount(usable, variant.unit)}</strong>
-                      {physical !== usable && <small>{t('physicalStock', { amount: amount(physical, variant.unit) })}</small>}
+                      <strong>{physical === usable ? usableAmount : t('usableStock', { amount: usableAmount })}</strong>
+                      {physical !== usable && <small>{t('physicalStock', { amount: amount(fromFixedUnits(physical), variant.unit) })}</small>}
+                      {expired > 0n && <small className="status status-warn">
+                        {t('expiredStock', { amount: amount(fromFixedUnits(expired), variant.unit) })}
+                      </small>}
+                      {held > 0n && <small className="status status-warn">
+                        {t('heldStock', { amount: amount(fromFixedUnits(held), variant.unit) })}
+                      </small>}
                       {storeId === 'combined' && new Set(rows.map(row => row.storeId)).size < inventory.stores.length
                         && <small>{t('missingStore')}</small>}
                     </div>

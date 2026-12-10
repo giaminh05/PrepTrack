@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { StockRow } from '../../supabase/functions/_shared/contracts'
 import { duluthPhone, fixtureInventory, installFixture, login } from './fixture'
 
 const twoStores = {
@@ -48,4 +49,38 @@ test('switching the prep store resets the form and keeps focus on the store sele
   await expect(page.getByRole('heading', { name: 'Hũ đang có tại Duluth' })).toBeVisible()
   await expect(store).toBeFocused()
   await expect(quantity).toHaveValue('')
+})
+
+test('inventory distinguishes expired and held stock from quantities still usable today', async ({ page }) => {
+  const jars: StockRow[] = [
+    { id: 'expired', storeId: 'norcross', areaId: 'norcross-back', itemId: 'classic-milk-tea', jarId: 'jar-1',
+      quantity: '1.5', usable: '0', reserved: '0', revision: 1, countedAt: null, label: {
+        id: 'jar-1', itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea', makerName: 'Quỳnh Anh',
+        quantity: { value: '1.5', unitId: 'L' }, preparedOn: '2026-11-30', useBy: '2026-12-07', jarRef: 'H1', needsReview: false,
+      } },
+    { id: 'same-day', storeId: 'norcross', areaId: 'norcross-back', itemId: 'classic-milk-tea', jarId: 'jar-2',
+      quantity: '3', usable: '3', reserved: '0', revision: 1, countedAt: null, label: {
+        id: 'jar-2', itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea', makerName: 'Quỳnh Anh',
+        quantity: { value: '3', unitId: 'L' }, preparedOn: '2026-12-01', useBy: '2026-12-08', jarRef: 'H2', needsReview: false,
+      } },
+    { id: 'held', storeId: 'duluth', areaId: 'duluth-back', itemId: 'classic-milk-tea', jarId: 'jar-3',
+      quantity: '2', usable: '0', reserved: '0', revision: 1, countedAt: null, label: {
+        id: 'jar-3', itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea', makerName: 'Quỳnh Anh',
+        quantity: { value: '2', unitId: 'L' }, preparedOn: null, useBy: null, jarRef: 'H3', needsReview: true,
+      } },
+  ]
+  await installFixture(page, command => command.action === 'read_inventory' ? { ...fixtureInventory, stock: jars } : undefined)
+  await login(page)
+  const row = page.locator('.item-row').filter({ hasText: 'Classic Milk Tea' })
+  await expect(row).toContainText('Dùng được 3 L')
+  await expect(row).toContainText('Thực có 6.5 L')
+  await expect(row).toContainText('Hết hạn 1.5 L')
+  await expect(row).toContainText('Tạm ngưng 2 L')
+  await page.getByRole('button', { name: 'Xem tồn Duluth', exact: true }).tap()
+  await expect(row).toContainText('Dùng được 0 L')
+  await expect(row).toContainText('Tạm ngưng 2 L')
+  await expect(row).not.toContainText('Hết hạn')
+  await page.getByRole('button', { name: 'English', exact: true }).tap()
+  await expect(row).toContainText('Usable 0 L')
+  await expect(row).toContainText('2 L on hold')
 })
