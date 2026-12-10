@@ -17,17 +17,19 @@ type CountItem = { item: Item; rows: { item: Item; line: DraftLine; number: numb
 const quantityId = (key: string) => 'count-quantity-' + key
 const isRecorded = (line: DraftLine) => validCountQuantity(line.quantity)
 
-function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highlight, edit, remove }: {
+function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highlight, edit, remove, addLocation }: {
   line: DraftLine; item: Item; areas: Area[]; jarName: string; multiple: boolean
   busy: boolean; invalid: boolean; highlight: boolean
   edit: (patch: Partial<DraftLine>) => void
   remove?: () => void
+  addLocation?: (areaId: string) => void
 }) {
   const { t, date, unit, area: areaName } = useLocale()
   const location = areas.find(area => area.id === line.areaId)
   const inputId = quantityId(line.key)
   const qualifier = item.prep ? jarName : [item.productId && unit(line.unitId), multiple && location && areaName(location.name)]
     .filter(Boolean).join(' · ')
+  const otherLocation = addLocation && areas.find(area => area.id !== line.areaId)
   return <div className="count-line" data-new-jar={highlight || undefined}>
     {item.prep && <div className="count-jar-heading">
       <strong>{jarName}</strong>
@@ -52,14 +54,24 @@ function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highli
         {item.units.length > 1 ? <label>{t('unit')}<select value={line.unitId} disabled={busy}
           onChange={event => edit({ unitId: event.target.value })}>
           {item.units.map(unitId => <option key={unitId} value={unitId}>{unit(unitId)}</option>)}
-        </select></label> : <span className="count-unit">{unit(line.unitId)}</span>}
+        </select></label> : <span className="count-unit" id={inputId + '-unit'}>{unit(line.unitId)}</span>}
       </div>
-      {line.stockId ? location && <small className="count-fixed-location"><Icon name="pin" />{areaName(location.name)}</small>
+      {line.stockId || (!item.prep && multiple)
+        ? location && <small className="count-fixed-location"><Icon name="pin" />{areaName(location.name)}</small>
         : <label className="count-line-location">{t('location')}<select value={line.areaId} disabled={busy}
           onChange={event => edit({ areaId: event.target.value })}>
           {areas.map(area => <option key={area.id} value={area.id}>{areaName(area.name)}</option>)}
         </select></label>}
+      {!item.prep && remove && location && <button type="button" className="icon-button"
+        aria-label={t('countRemoveLocation', { location: areaName(location.name) })} disabled={busy} onClick={remove}>
+        <Icon name="close" />
+      </button>}
     </div>
+    {otherLocation && <button type="button" className="text-button count-add-jar" disabled={busy}
+      aria-describedby={item.productId ? inputId + '-unit' : undefined}
+      onClick={() => addLocation?.(otherLocation.id)}>
+      <Icon name="plus" />{t('countAddLocation', { location: areaName(otherLocation.name) })}
+    </button>}
     {invalid && <small id={inputId + '-help'} className="error" role="alert">{t('countQuantityFormat')}</small>}
     {item.prep && !line.jarId && Number(line.quantity.replace(',', '.')) > 0 && <div className="form-grid count-dates">
       <DateField label={t('preparedOn')} value={line.preparedOn} disabled={busy}
@@ -129,12 +141,13 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     setLines(draft.lines.map(row => row.key === line.key
       ? { ...row, ...patch, observedAt: new Date().toISOString() } : row))
   }
-  function addJar(item: Item, areaId: string) {
+  function addLine(item: Item, areaId: string) {
     const line = newLine(item.id, areaId, item.unit)
     const lines = [...draft.lines]
     const position = lines.map(existing => existing.itemId).lastIndexOf(item.id) + 1
     lines.splice(position, 0, line)
     setLines(lines)
+    if (areaFilter && areaFilter !== areaId) setAreaFilter('')
     revealJar(quantityId(line.key))
   }
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -231,7 +244,9 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
         <p className="muted">{t('previousDraftHelp')}</p>
         <ul>{draft.previousLines.map(line => {
           const item = itemById.get(line.itemId) ?? inventory.items.find(entry => entry.productId === line.itemId)
-          return <li key={line.key}>{item?.name ?? line.itemId} · {amount(line.quantity, line.unitId)}</li>
+          const location = areas.find(area => area.id === line.areaId)?.name ?? (line.areaId.endsWith('-main') ? 'Khu chung' : '')
+          return <li key={line.key}>{item?.name ?? line.itemId} · {amount(line.quantity, line.unitId)}
+            {location && ' · ' + areaName(location)}</li>
         })}</ul>
       </details>}
       <form onSubmit={submit} className="stack count-form" noValidate>
@@ -254,14 +269,17 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
                 if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setFocusedItem(null)
               }}>
               <h3>{item.name}</h3>
-              {rows.map(({ item: variant, line, number }) => <CountLine key={line.key} line={line} item={variant} areas={areas}
-                jarName={line.jarRef ?? t('jarNumber', { number })} multiple={(itemLineCounts.get(variant.id) ?? 0) > 1}
-                busy={busy} invalid={invalidLine === line.key} highlight={newJarInput === quantityId(line.key)}
-                edit={patch => edit(line, patch)}
-                remove={item.prep && !line.stockId && (itemLineCounts.get(item.id) ?? 0) > 1
-                  ? () => setLines(draft.lines.filter(row => row.key !== line.key)) : undefined} />)}
+              {rows.map(({ item: variant, line, number }) => {
+                const multiple = (itemLineCounts.get(variant.id) ?? 0) > 1
+                return <CountLine key={line.key} line={line} item={variant} areas={areas}
+                  jarName={line.jarRef ?? t('jarNumber', { number })} multiple={multiple}
+                  busy={busy} invalid={invalidLine === line.key} highlight={newJarInput === quantityId(line.key)}
+                  edit={patch => edit(line, patch)}
+                  remove={!line.stockId && multiple ? () => setLines(draft.lines.filter(row => row.key !== line.key)) : undefined}
+                  addLocation={!variant.prep && !multiple ? areaId => addLine(variant, areaId) : undefined} />
+              })}
               {item.prep && <button type="button" className="text-button count-add-jar" disabled={busy}
-                onClick={() => addJar(item, rows[rows.length - 1].line.areaId)}>
+                onClick={() => addLine(item, rows[rows.length - 1].line.areaId)}>
                 <Icon name="plus" />{t('addJar')}
               </button>}
             </article>)}

@@ -107,6 +107,8 @@ const messages = {
   chooseDate: ['Chọn ngày', 'Choose a date'],
   unknownDate: ['Chưa rõ', 'Unknown'],
   addJar: ['Thêm hũ', 'Add jar'],
+  countAddLocation: ['Thêm {location}', 'Add {location}'],
+  countRemoveLocation: ['Bỏ dòng {location}', 'Remove the {location} line'],
   removeJarNamed: ['Bỏ {jar}', 'Remove {jar}'],
   countedLines: ['{done}/{total} dòng đã ghi', '{done}/{total} lines counted'],
   countSending: ['Đang gửi…', 'Submitting…'],

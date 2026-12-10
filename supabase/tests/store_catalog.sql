@@ -47,22 +47,25 @@ begin
   result := public.preptrack_session_command(manager,gen_random_uuid(),'submit_count',jsonb_build_object(
     'storeId','norcross','businessDate',prep.business_date('norcross'),'lines','[
       {"areaId":"norcross-front","itemId":"frozen-mango-bag","state":"counted","quantity":{"value":"2","unitId":"bag"}},
+      {"areaId":"norcross-back","itemId":"frozen-mango-bag","state":"counted","quantity":{"value":"3","unitId":"bag"}},
       {"areaId":"norcross-front","itemId":"frozen-mango-case","state":"counted","quantity":{"value":"1","unitId":"case"}},
       {"areaId":"norcross-back","itemId":"frozen-durian-box","state":"uncounted"}
     ]'::jsonb));
-  assert result->>'status'='committed' and result#>>'{value,posted}'='2';
+  assert result->>'status'='committed' and result#>>'{value,posted}'='3';
   report := (result#>>'{value,id}')::uuid;
   result := public.preptrack_session_command(station,null,'read_count',jsonb_build_object('countId',report))->'value';
   assert result @> '[{"item":"Mango","area":"Tủ trước","quantity":{"value":"2","unitId":"bag"}},
+    {"item":"Mango","area":"Tủ sau","quantity":{"value":"3","unitId":"bag"}},
     {"item":"Mango","area":"Tủ trước","quantity":{"value":"1","unitId":"case"}},
     {"item":"Durian","unit":"box","quantity":null}]';
   result := public.preptrack_session_command(station,null,'read_inventory','{}')->'value';
-  assert jsonb_array_length(result->'stock')=2;
-  assert result->'stock' @> '[{"itemId":"frozen-mango-bag","quantity":"2"},{"itemId":"frozen-mango-case","quantity":"1"}]';
+  assert jsonb_array_length(result->'stock')=3;
+  assert result->'stock' @> '[{"itemId":"frozen-mango-bag","areaId":"norcross-front","quantity":"2"},
+    {"itemId":"frozen-mango-bag","areaId":"norcross-back","quantity":"3"},{"itemId":"frozen-mango-case","quantity":"1"}]';
   assert (select quantity=7 from prep.stock where id=legacy_bin), 'legacy balances remain available for audit';
 
   perform public.preptrack_session_command(manager,gen_random_uuid(),'set_threshold',
-    '{"itemId":"frozen-mango-bag","scope":"norcross","quantity":{"value":"2","unitId":"bag"}}');
+    '{"itemId":"frozen-mango-bag","scope":"norcross","quantity":{"value":"5","unitId":"bag"}}');
   result := public.preptrack_session_command(station,null,'read_inventory','{}')#>'{value,lowFlags}';
   assert result='[{"itemId":"frozen-mango-bag","scope":"norcross"}]';
 end;

@@ -18,10 +18,11 @@ test('counts frozen bags and cases separately without converting a legacy draft'
     const counted = lines.flatMap(line => line.quantity ? [{ ...line, quantity: line.quantity }] : [])
     expect(counted).toMatchObject([
       { itemId: 'frozen-mango-bag', areaId: 'norcross-front', quantity: { value: '2', unitId: 'bag' } },
+      { itemId: 'frozen-mango-bag', areaId: 'norcross-back', quantity: { value: '3', unitId: 'bag' } },
       { itemId: 'frozen-mango-case', areaId: 'norcross-back', quantity: { value: '1', unitId: 'case' } },
     ])
     expect(lines.map(line => line.itemId)).not.toContain('frozen-mango')
-    inventory = { ...inventory, stock: counted.map(line => ({ id: line.itemId, itemId: line.itemId,
+    inventory = { ...inventory, stock: counted.map(line => ({ id: line.itemId + ':' + line.areaId, itemId: line.itemId,
       areaId: line.areaId, storeId: 'norcross', quantity: line.quantity.value, usable: line.quantity.value,
       revision: 1, reserved: '0', jarId: null, label: null, countedAt: null,
     })) }
@@ -42,13 +43,19 @@ test('counts frozen bags and cases separately without converting a legacy draft'
   const carton = mango.getByLabel('Mango · thùng số lượng')
   await expect(bag).toHaveValue('')
   await expect(carton).toHaveValue('')
-  await expect(mango.getByLabel('Vị trí', { exact: true }).first().locator('option')).toHaveText(['Tủ trước', 'Tủ sau'])
+  const location = mango.getByRole('combobox', { name: 'Vị trí', exact: true })
+  await expect(location.first().locator('option')).toHaveText(['Tủ trước', 'Tủ sau'])
   await bag.fill('2')
   await carton.fill('1')
-  await mango.getByLabel('Vị trí', { exact: true }).last().selectOption('norcross-back')
+  await location.last().selectOption('norcross-back')
+  await mango.getByRole('button', { name: 'Thêm Tủ sau', exact: true }).click()
+  const coolerBag = mango.getByLabel('Mango · bịch · Tủ sau số lượng')
+  await expect(coolerBag).toBeFocused()
+  await coolerBag.fill('3')
+  await expect(mango.getByLabel('Mango · bịch · Tủ trước số lượng')).toHaveValue('2')
 
   await page.getByRole('button', { name: 'English', exact: true }).click()
-  await expect(mango.getByLabel('Location', { exact: true }).last().locator('option')).toHaveText(['Fridge', 'Walk-in Cooler'])
+  await expect(mango.getByRole('combobox', { name: 'Location', exact: true }).locator('option')).toHaveText(['Fridge', 'Walk-in Cooler'])
   await page.getByRole('searchbox').fill('Kumquat')
   await expect(page.getByLabel('Kumquat · bottle quantity')).toBeVisible()
   await page.getByRole('searchbox').fill('Passion Fruit')
@@ -60,6 +67,6 @@ test('counts frozen bags and cases separately without converting a legacy draft'
   await page.getByRole('link', { name: 'Inventory', exact: true }).click()
   const balance = page.locator('.item-row').filter({ has: page.getByText('Mango', { exact: true }) })
   await expect(balance).toHaveCount(1)
-  await expect(balance.getByText('2 bags', { exact: true })).toBeVisible()
+  await expect(balance.getByText('5 bags', { exact: true })).toBeVisible()
   await expect(balance.getByText('1 case', { exact: true })).toBeVisible()
 })
