@@ -494,7 +494,6 @@ details[open] > summary { margin-bottom: .45rem; }
   .app { display: block; }
   .brand-panel { display: none; }
   .mobile-brand { display: inline-flex; }
-  .topbar { padding-top: env(safe-area-inset-top); }
   .topbar-inner { flex-wrap: wrap; column-gap: .5rem; row-gap: .1rem; padding: .3rem .75rem; }
   .brand { font-size: 1.13rem; }
   .brand img { width: 1.7rem; height: 1.7rem; }
