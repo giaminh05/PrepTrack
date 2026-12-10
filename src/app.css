@@ -243,18 +243,7 @@ summary { color: var(--ink); cursor: pointer; }
 .navigation a:hover { background: var(--surface); }
 .navigation a[aria-current="page"] { color: var(--accent-ink); background: var(--rail-active); }
 .navigation a .icon { width: 1.3rem; height: 1.3rem; }
-.pin-control { position: relative; display: block; }
-.pin-input { color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; letter-spacing: .25em; }
-.pin-mask {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: calc(.7rem + 1px);
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-  font-size: 1rem;
-  letter-spacing: .25em;
-}
+.pin-input { letter-spacing: .25em; }
 .count-submitter { display: block; }
 .main {
   grid-area: main;

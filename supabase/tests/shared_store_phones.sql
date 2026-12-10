@@ -120,8 +120,11 @@ begin
   assert jsonb_array_length(result)=1;
   assert result#>>'{0,lines,0,plannedQuantity}'='3';
   assert result#>>'{0,lines,0,sourceQuantity}' is null and result#>>'{0,lines,0,sourceRevision}' is null;
+  assert result#>'{0,lines,0,label}' ?& array['id','useBy'];
+  assert not (result#>'{0,lines,0,label}' ?| array['quantity','makerName','jarRef']);
   result := public.preptrack_session_command(manager,null,'read_trips','{}')->'value';
   assert result#>>'{0,lines,0,sourceQuantity}'='3' and result#>>'{0,lines,0,sourceRevision}' is not null;
+  assert result#>>'{0,lines,0,label,makerName}'='Quỳnh Anh';
   result := public.preptrack_session_command(duluth,gen_random_uuid(),'record_delivery',jsonb_build_object('tripId',trip,
     'actualLines',jsonb_build_array(jsonb_build_object('lineId',line,'quantity','{"value":"3","unitId":"L"}'::jsonb))),
     original_pin);

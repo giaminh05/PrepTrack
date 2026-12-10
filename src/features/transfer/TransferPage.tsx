@@ -11,7 +11,8 @@ import JarLabel from '../prep/JarLabel'
 
 type TripLine = {
   id: string; stockId: string; itemName: string; unit: string; plannedQuantity: string
-  actualQuantity: string | null; sourceQuantity: string | null; sourceRevision: number | null; label: Label | null
+  actualQuantity: string | null; sourceQuantity: string | null; sourceRevision: number | null
+  label: Pick<Label, 'id' | 'useBy'> | null
   destinationLabel: Label | null; destinationArea: string
 }
 type Trip = {

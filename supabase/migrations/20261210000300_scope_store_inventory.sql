@@ -44,9 +44,12 @@ language sql stable set search_path = '' as $$
         'id',l.id,'stockId',l.stock_id,'itemName',i.name,'unit',i.unit,
         'plannedQuantity',trim_scale(l.planned_quantity)::text,'actualQuantity',trim_scale(l.actual_quantity)::text,
         'sourceQuantity',case when station is null then trim_scale(s.quantity)::text end,
-        'sourceRevision',case when station is null then s.revision end,'label',prep.jar_detail(s.jar_id),
+        'sourceRevision',case when station is null then s.revision end,
+        'label',case when station is null or s.store_id=station then prep.jar_detail(s.jar_id)
+          when j.id is not null then jsonb_build_object('id',j.id,'useBy',b.use_by) end,
         'destinationLabel',prep.jar_detail(l.destination_jar_id),'destinationArea',a.name) order by i.name,l.id)
         from prep.trip_lines l join prep.stock s on s.id=l.stock_id join prep.items i on i.id=s.item_id
+        left join prep.jars j on j.id=s.jar_id left join prep.batches b on b.id=j.batch_id
         join prep.areas a on a.id=l.destination_area_id where l.trip_id=t.id))
     order by (t.state in ('open','needs_review')) desc,t.created_at desc,t.id),'[]'::jsonb)
   from visible t join prep.members m on m.id=t.courier_id
