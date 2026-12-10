@@ -18,6 +18,8 @@ The owner simplified phone workflows on December 10. Submitted count details ope
 
 The owner approved [shared store phones and staff PINs](superpowers/specs/2026-12-10-shared-store-phones-design.md) with a separate manager account. The implementation locks the operating branch to the store account, allows direct prep at either branch, and records the person identified by the PIN.
 
+The private demo compresses the browser database runtime and keeps its worker active while switching among sample accounts. See [demo load measurements](VALIDATION.md#demo-startup-and-account-switching).
+
 ## Verification status
 
 - The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.
