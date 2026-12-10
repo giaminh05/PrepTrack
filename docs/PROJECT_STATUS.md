@@ -16,6 +16,8 @@ The owner approved faster navigation, a smaller stock-count header, and the fix 
 
 The owner simplified phone workflows on December 10. Submitted count details open in a dialog, count locations appear beside quantities, and a new jar receives focus and a visible highlight. The prep date picker fits within its field. The label preview offers one print action for the selected jar. See [mobile count and prep verification](VALIDATION.md#submitted-counts-and-prep-on-small-phones).
 
+The owner requested [shared store phones and staff PINs](superpowers/specs/2026-12-10-shared-store-phones-design.md), with direct prep at either store. The manager access model is proposed for review. The current demo uses the previous account and prep model.
+
 ## Verification status
 
 - The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.

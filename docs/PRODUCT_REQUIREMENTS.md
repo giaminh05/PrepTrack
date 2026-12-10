@@ -20,6 +20,10 @@ Tapping a submitted count opens a dialog with separate lists of counted and unco
 
 Managers can start a batch while assignments load. The arrival of the assignment list preserves the current batch entries. The preparation date and storage location have separate rows on narrow screens. The date field contains the native picker within the form. Adding a jar in counts or prep scrolls to its quantity, focuses it, and briefly highlights the row. When staff save a batch, the label preview lets them move through each saved jar and print a 2.25 × 1.25 inch label with its quantity, preparer, preparation date, and use-by date. The delivery screen surfaces active trips ahead of history and shows the recorded amount when the courier finishes a trip.
 
+## PT-11. Shared store phones
+
+The owner requested one signed-in phone for Norcross and one for Duluth. Staff use the phone at the store where they work. A manager provisions a four-digit PIN per employee so counts and prep records identify the person. Both stores can make batches when needed, with a direct prep flow. See the [proposed shared-phone design](superpowers/specs/2026-12-10-shared-store-phones-design.md) for store scope, manager access, and verification examples.
+
 ## Discovery and approval process
 
 1. Capture owner goals, intended users, success measures, constraints and operational context. Assign requirement IDs and record source, confidence and open questions.

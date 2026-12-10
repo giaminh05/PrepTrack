@@ -7,6 +7,7 @@
 | 0003 | GitHub authoritative source with traceable deployments | Source adopted in option B, Sites retained as an evaluated alternative | [Phase 0 Sites assessment](SITES_FEASIBILITY.md) records the previous proposal |
 | 0004 | Free-first standalone PWA with independently managed backend | Owner approved option B on 2026-12-08 | [Architecture decision and tradeoffs](superpowers/specs/2026-12-08-preptrack-free-first-design.md) |
 | 0005 | Node, React, TypeScript, Vite, Supabase and static hosting pins | Proposed for implementation-plan review | [Version evidence and implementation plan](superpowers/plans/2026-12-08-preptrack-mvp.md) |
+| 0006 | Store-account sessions and separate staff PINs for operational attribution | Proposed for owner review | [Shared phone workflow, manager access, and verification](superpowers/specs/2026-12-10-shared-store-phones-design.md) |
 
 ## ADR template for significant decisions
 
