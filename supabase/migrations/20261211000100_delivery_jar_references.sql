@@ -1,3 +1,6 @@
+-- Apply in one transaction. Take the gateway's write lock before changing trip lines.
+select pg_advisory_xact_lock(4968273);
+
 -- New trips retain manager entry order. Recover it for existing trips that still need action.
 alter table prep.trip_lines
   add column line_number smallint check (line_number between 1 and 80),
