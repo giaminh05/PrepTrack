@@ -28,12 +28,14 @@ The owner requested a Taste Skill interface refresh. Inventory brings the stock-
 
 Frozen produce count entry now has a unit selector for separate bag and case quantities. The inventory photo panel was removed, and the count shortcut is in the inventory controls. Page navigation keeps keyboard focus in the main content with the full-width browser outline suppressed. See [follow-up verification](VALIDATION.md#frozen-fruit-unit-picker-and-mobile-cleanup).
 
+Delivery lines display each jar's printed reference and follow the manager's selection order. Inventory explains expired or held amounts. The demo gives the first count quantity room on 320 × 568 px screens. See [delivery and mobile verification](VALIDATION.md#delivery-jar-references-and-small-phone-counts).
+
 ## Verification status
 
 - The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.
 - A read-only Supabase check returned one Free organization and one visible active project. Confirm creation rights and the intended Free project slot before provisioning. Plan private backup custody and an isolated restore trial before pilot release.
 - Local verification covered the mobile PWA, both Edge entry points and PostgreSQL transactions. An independent review of the first MVP head identified workflow and retry issues. Regression tests exercise the fixes, including concurrent delivery requests and a disposal retry after the browser loses its reply. See [MVP validation evidence](VALIDATION.md#preptrack-mvp-local-validation).
-- The current application work is on local branch `fix/preptrack-frozen-unit-picker`. GitHub PR and CI, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
+- The current application work is on local branch `fix/preptrack-delivery-stock-mobile`. GitHub PR and CI, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
 
 ## Resume checklist
 
