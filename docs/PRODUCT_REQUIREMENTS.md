@@ -22,7 +22,7 @@ Managers can start a batch while assignments load. The arrival of the assignment
 
 ## PT-11. Shared store phones
 
-The owner approved one account for each store phone and a separate manager account. Staff use the phone at the store where they work. A manager provisions a four-digit PIN per employee so counts and prep records identify the person. Both stores can make batches when needed from a direct prep form. See the [shared-phone design](superpowers/specs/2026-12-10-shared-store-phones-design.md) for store scope, manager access, and verification examples.
+The owner approved one sign-in per store and a separate manager account. Staff use the phone at the store where they work. Its account can see inventory, jars, and count reports for that store only. The manager can see each branch and combined inventory. A manager provisions a four-digit PIN per employee so counts and prep records identify the person. PIN entry uses a numeric keypad and disables browser autocomplete. Both stores can make batches when needed from a direct prep form. See the [shared-phone design](superpowers/specs/2026-12-10-shared-store-phones-design.md) for store scope, manager access, and verification examples.
 
 ## Discovery and approval process
 

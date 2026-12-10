@@ -4,19 +4,19 @@ Approved by the owner on 2026-12-10. This revision updates the identity and prep
 
 ## Store workflow
 
-- Norcross and Duluth each sign in to the PWA on their store phone. The header shows the active store. Count entry, prep, and disposal use that account's store. Staff retain read access to inventory for both stores.
+- Norcross and Duluth each sign in to the PWA on their store phone. The header, inventory, jars, low-stock flags, count history, count entry, prep, and disposal use the account's store. Trip details remain available for deliveries involving that store.
 - A manager creates a four-digit PIN for each employee. An employee uses the same PIN when working at either assigned store. The PIN is independent of the store phone's sign-in.
-- A count or batch prompts for the PIN once when the employee sends or saves it. The confirmation names the employee. The submitted count shows who counted. The printed labels show who made the batch. A connection failure leaves the form available for retry.
+- A count or batch prompts for the PIN once when the employee sends or saves it. The numeric field masks the digits and opts out of browser autocomplete. The confirmation names the employee. The submitted count shows who counted. The printed labels show who made the batch. A connection failure leaves the form available for retry.
 - Both stores can make batches as needed. Staff select the item, storage location, and quantities per jar. The system allocates the jar references and computes the use-by date seven calendar days after the preparation date in Georgia.
 - Retire prep assignments from the active workflow. Stock transfers remain a separate workflow. A manager creates a trip and the assigned courier posts the actual delivered quantity with their PIN on a store phone when the delivery is complete. The receiving staff have no confirmation step.
 
 ## Manager access
 
-The owner chose a separate manager Supabase Auth account alongside the two store accounts. Manager access can span both stores and covers employee records, PIN creation and reset, thresholds, corrections, trips, and personal phone-alert enrollment. Management audit records identify the manager who authorized the action. The staff PIN identifies the employee who performed a count, made a batch, or completed another staff action. This design also keeps manager sign-in and recovery on the existing Supabase Auth path. [Supabase user sessions](https://supabase.com/docs/guides/auth/sessions)
+The owner chose a separate manager Supabase Auth account alongside the two store accounts. The manager can see inventory for each store and the combined balance. Their role covers employee records, PIN creation and reset, thresholds, corrections, trips, and personal phone-alert enrollment. Management audit records identify the manager who authorized the action. The staff PIN identifies the employee who performed a count, made a batch, or completed another staff action. The manager signs in and recovers access through Supabase Auth. [Supabase user sessions](https://supabase.com/docs/guides/auth/sessions)
 
 ## Identity and posting
 
-The gateway verifies the Supabase Auth session, looks up its assigned store or an active manager's membership, and separately resolves the actor for each operation. Person IDs, names on saved labels, and count and movement associations remain traceable. The assigned store comes from the verified session, with server enforcement on writes and storage-area references even when a client requests another store.
+The gateway verifies the Supabase Auth session, looks up its assigned store or an active manager's membership, and separately resolves the actor for each operation. Person IDs, names on saved labels, and count and movement associations remain traceable. The assigned store comes from the verified session. The server applies it to inventory reads, count history, writes, and storage area references even when a client requests another store.
 
 Accept PINs as four digits, including leading zeroes. Active PINs are unique across the stores, with one employee identity eligible at both assigned locations. Generate a keyed verifier using a server-side secret and keep the verifier in the private database schema. Limit a store account to five failed guesses in a five-minute window, across its sessions. Resetting or revoking a PIN invalidates its prior value. Accept PINs through the authenticated HTTPS gateway and exclude them from command archives, drafts, diagnostics, and responses. Supabase Auth handles the named manager's password and session. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
@@ -26,7 +26,9 @@ For staff writes, use one request for verification and posting. Resolve the veri
 
 | Workflow | Observable result |
 | --- | --- |
-| The same employee sends counts on both phones | Each report names the employee and the phone's own store. Both stores' stock remains visible for lookup. |
+| The same employee sends counts on both phones | Each report names the employee and the account's store. Each phone shows its own store's stock, jars and reports. |
+| A store phone opens an inventory link for the other location | The app shows its assigned store, and the server returns only that store's balances and low-stock flags. |
+| The manager signs in | The manager can switch between Norcross, Duluth, and their combined inventory. |
 | A Norcross session requests a Duluth batch, count, or disposal | The server rejects the cross-store write and records no stock movement. |
 | An employee tries a wrong, reset, or revoked PIN | The form remains available and no record posts. Repeated guesses are limited. Correct PINs work again after the applicable rate limit clears. |
 | Duluth makes a two-jar Classic Milk Tea batch | Both jars enter Duluth stock and carry unique jar references, actual quantities, the employee's name, and the Georgia dates. |

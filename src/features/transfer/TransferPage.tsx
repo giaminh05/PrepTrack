@@ -11,7 +11,7 @@ import JarLabel from '../prep/JarLabel'
 
 type TripLine = {
   id: string; stockId: string; itemName: string; unit: string; plannedQuantity: string
-  actualQuantity: string | null; sourceQuantity: string; sourceRevision: number; label: Label | null
+  actualQuantity: string | null; sourceQuantity: string | null; sourceRevision: number | null; label: Label | null
   destinationLabel: Label | null; destinationArea: string
 }
 type Trip = {
@@ -139,8 +139,9 @@ function CorrectTrip({ trip, reload, done }: { trip: Trip; reload: () => void; d
     <form className="stack" onSubmit={submit}>
       {review && trip.lines.filter(line => Number(line.actualQuantity) > 0).map(line =>
         <label key={line.id}>{t('countSource', { item: line.itemName, unit: unit(line.unit) })}
-          <input inputMode="decimal" placeholder={line.sourceQuantity} value={observations[line.stockId]?.value ?? ''}
+          <input inputMode="decimal" placeholder={line.sourceQuantity ?? undefined} value={observations[line.stockId]?.value ?? ''}
             onChange={event => {
+              if (line.sourceRevision === null) return
               const observation = { value: event.target.value, basisRevision: line.sourceRevision, observedAt: new Date().toISOString() }
               setObservations(previous => ({ ...previous, [line.stockId]: observation }))
             }} />

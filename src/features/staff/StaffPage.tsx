@@ -42,7 +42,7 @@ export default function StaffPage({ managerId, refresh }: { managerId: string; r
   return <>
     <h1>{t('staffSettings')}</h1>
     {message && <p role="status" className="notice">{t(message.key, { name: message.name })}</p>}
-    <form className="panel" onSubmit={add}>
+    <form className="panel" autoComplete="off" onSubmit={add}>
       <h2>{t('addStaff')}</h2>
       <div className="form-grid">
         <label>{t('staffName')}<input value={name} onChange={event => setName(event.target.value)} maxLength={80}

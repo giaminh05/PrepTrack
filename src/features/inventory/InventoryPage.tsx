@@ -15,7 +15,8 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
 }) {
   const { t, time, amount, date, category: categoryName } = useLocale()
   const requestedStore = new URLSearchParams(location.search).get('store')
-  const [storeId, setStoreId] = useState(() => inventory.stores.find(store => store.id === requestedStore)?.id ?? stationStoreId ?? 'combined')
+  const [selectedStore, setSelectedStore] = useState(() => inventory.stores.find(store => store.id === requestedStore)?.id ?? 'combined')
+  const storeId = stationStoreId ?? selectedStore
   const [query, setQuery] = useState('')
   const [onlyLow, setOnlyLow] = useState(false)
   const search = query.trim().toLocaleLowerCase()
@@ -47,7 +48,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
 
   return <>
     <div className="page-heading">
-      <div><h1>{t('inventory')}</h1><p className="muted">{inventory.stores.map(store => store.name).join(' · ')}</p></div>
+      <div><h1>{t('inventory')}</h1><p className="muted">{stationStoreId ? scope?.name : inventory.stores.map(store => store.name).join(' · ')}</p></div>
       <button type="button" className="icon-button outline" onClick={refresh} aria-label={t('refresh')} title={t('refresh')}>
         <Icon name="refresh" />
       </button>
@@ -77,12 +78,12 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
     {manager && <div><a className="button secondary" data-app-link href={appRoute('staff')}>{t('staffSettings')}</a></div>}
 
     <section className="stock-browser" aria-label={t('inventory')}>
-      <div className="stock-tools">
-        <div className="segments stock-scope" role="group" aria-label={t('stockScope')}>
-          <button type="button" aria-pressed={storeId === 'combined'} onClick={() => setStoreId('combined')}>{t('bothStores')}</button>
+      <div className={'stock-tools' + (stationStoreId ? '' : ' stock-tools-with-scope')}>
+        {!stationStoreId && <div className="segments stock-scope" role="group" aria-label={t('stockScope')}>
+          <button type="button" aria-pressed={storeId === 'combined'} onClick={() => setSelectedStore('combined')}>{t('bothStores')}</button>
           {inventory.stores.map(store => <button key={store.id} type="button" aria-pressed={storeId === store.id}
-            aria-label={t('viewStock', { store: store.name })} onClick={() => setStoreId(store.id)}>{store.name}</button>)}
-        </div>
+            aria-label={t('viewStock', { store: store.name })} onClick={() => setSelectedStore(store.id)}>{store.name}</button>)}
+        </div>}
         <div className="stock-search">
           <label className="search-field"><Icon name="search" />
             <input type="search" aria-label={t('search')} placeholder={t('search')} value={query}

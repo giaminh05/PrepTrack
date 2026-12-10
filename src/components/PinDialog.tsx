@@ -17,7 +17,7 @@ export default function PinDialog({ title, action, busy, error, close, submit }:
     setPin('')
   }
   return <Modal title={title ?? t('enterStaffPin')} close={() => { if (!busy) close() }}>
-    <form className="dialog-scroll stack" onSubmit={confirm}>
+    <form className="dialog-scroll stack" autoComplete="off" onSubmit={confirm}>
       <PinField value={pin} change={setPin} disabled={busy} initialFocus />
       {error && <p className="error" role="alert">{error}</p>}
       <button disabled={busy || pin.length !== 4}>{action}</button>

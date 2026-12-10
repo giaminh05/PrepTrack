@@ -243,7 +243,18 @@ summary { color: var(--ink); cursor: pointer; }
 .navigation a:hover { background: var(--surface); }
 .navigation a[aria-current="page"] { color: var(--accent-ink); background: var(--rail-active); }
 .navigation a .icon { width: 1.3rem; height: 1.3rem; }
-.pin-input { letter-spacing: .25em; font-variant-numeric: tabular-nums; }
+.pin-control { position: relative; display: block; }
+.pin-input { color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; letter-spacing: .25em; }
+.pin-mask {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(.7rem + 1px);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  font-size: 1rem;
+  letter-spacing: .25em;
+}
 .count-submitter { display: block; }
 .main {
   grid-area: main;
@@ -471,7 +482,7 @@ details[open] > summary { margin-bottom: .45rem; }
 .settings-panel form + form, .settings-panel section + form { border-top: 1px solid var(--border); padding-top: .85rem; }
 
 @media (min-width: 64rem) {
-  .stock-tools { grid-template-columns: auto minmax(0, 1fr); }
+  .stock-tools-with-scope { grid-template-columns: auto minmax(0, 1fr); }
   .stock-meta { grid-column: 1 / -1; }
   .stock-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stock-groups > :only-child { grid-column: 1 / -1; }

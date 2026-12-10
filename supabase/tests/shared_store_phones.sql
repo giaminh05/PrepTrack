@@ -22,6 +22,8 @@ declare
   trip uuid;
   line uuid;
   report uuid;
+  account uuid;
+  branch text;
 begin
   assert not has_function_privilege('authenticated','public.preptrack_session_command(uuid,uuid,text,jsonb,text)','execute');
   assert not has_table_privilege('authenticated','prep.staff_pins','select');
@@ -85,12 +87,41 @@ begin
   result := public.preptrack_session_command(norcross,gen_random_uuid(),'finish_prep',
     jsonb_set(batch,'{areaId}','"norcross-back"'),original_pin);
   select id into strict inbound_bin from prep.stock where jar_id=(result#>>'{value,jars,0,id}')::uuid and store_id='norcross';
+
+  insert into prep.thresholds(item_id,scope,amount) values
+    ('classic-milk-tea','norcross',20),('classic-milk-tea','duluth',20),('classic-milk-tea','combined',20);
+  perform prep.evaluate_alerts(now());
+  for account, branch in select id,store_id from prep.store_accounts loop
+    result := public.preptrack_session_command(account,null,'read_inventory',
+      jsonb_build_object('storeId',case branch when 'norcross' then 'duluth' else 'norcross' end));
+    assert result->>'status'='committed';
+    result := result->'value';
+    assert jsonb_array_length(result->'stores')=1 and result#>>'{stores,0,id}'=branch;
+    assert jsonb_array_length(result->'areas')>0 and not exists (
+      select 1 from jsonb_array_elements(result->'areas') area where area->>'storeId' is distinct from branch);
+    assert jsonb_array_length(result->'stock')>0 and not exists (
+      select 1 from jsonb_array_elements(result->'stock') stock where stock->>'storeId' is distinct from branch);
+    assert (select count(*)=2 from jsonb_array_elements(result->'stock') stock
+      where stock#>>'{label,itemId}'='classic-milk-tea');
+    assert result->'lowFlags'=jsonb_build_array(jsonb_build_object('itemId','classic-milk-tea','scope',branch));
+  end loop;
+  result := public.preptrack_session_command(manager,null,'read_inventory','{}')->'value';
+  assert jsonb_array_length(result->'stores')=2;
+  assert (select count(distinct area->>'storeId')=2 from jsonb_array_elements(result->'areas') area);
+  assert (select count(distinct stock->>'storeId')=2 from jsonb_array_elements(result->'stock') stock);
+  assert jsonb_array_length(result->'lowFlags')=3 and result->'lowFlags' @> '[{"scope":"combined"}]';
+
   result := public.preptrack_session_command(manager,gen_random_uuid(),'create_trip',jsonb_build_object('courierId',staff,
     'lines',jsonb_build_array(jsonb_build_object('stockId',inbound_bin,'destinationAreaId','duluth-back',
       'quantity','{"value":"3","unitId":"L"}'::jsonb))));
   trip := (result#>>'{value,id}')::uuid;
   select id into strict line from prep.trip_lines where trip_id=trip;
-  assert jsonb_array_length(public.preptrack_session_command(duluth,null,'read_trips','{}')->'value')=1;
+  result := public.preptrack_session_command(duluth,null,'read_trips','{}')->'value';
+  assert jsonb_array_length(result)=1;
+  assert result#>>'{0,lines,0,plannedQuantity}'='3';
+  assert result#>>'{0,lines,0,sourceQuantity}' is null and result#>>'{0,lines,0,sourceRevision}' is null;
+  result := public.preptrack_session_command(manager,null,'read_trips','{}')->'value';
+  assert result#>>'{0,lines,0,sourceQuantity}'='3' and result#>>'{0,lines,0,sourceRevision}' is not null;
   result := public.preptrack_session_command(duluth,gen_random_uuid(),'record_delivery',jsonb_build_object('tripId',trip,
     'actualLines',jsonb_build_array(jsonb_build_object('lineId',line,'quantity','{"value":"3","unitId":"L"}'::jsonb))),
     original_pin);
@@ -106,7 +137,6 @@ begin
     assert public.preptrack_session_command(duluth,gen_random_uuid(),'finish_prep',batch,reset_pin)->>'status'='pin_invalid';
   end loop;
   assert public.preptrack_session_command(duluth,gen_random_uuid(),'finish_prep',batch,reset_pin)->>'status'='pin_locked';
-  assert public.preptrack_session_command(norcross,null,'read_inventory','{}')->>'status'='committed';
 end;
 $$;
 rollback;
