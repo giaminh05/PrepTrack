@@ -22,12 +22,14 @@ The private demo compresses the browser database runtime and keeps its worker ac
 
 Each store account now receives inventory, jars, low-stock flags, and count history for its own location. The named manager can view each branch and the combined inventory. PIN entry uses a masked numeric field with browser autocomplete disabled. See [store access and PIN verification](VALIDATION.md#store-inventory-scope-and-pin-entry).
 
+Both branches use Fridge and Walk-in Cooler in new transactions. Frozen fruit packaging follows the owner's update. Bags and cases have separate balances, and a count can include the same package in both locations. See [storage and packaging requirements](PRODUCT_REQUIREMENTS.md#pt-12-storage-locations-and-frozen-fruit-packaging).
+
 ## Verification status
 
 - The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.
 - A read-only Supabase check returned one Free organization and one visible active project. Confirm creation rights and the intended Free project slot before provisioning. Plan private backup custody and an isolated restore trial before pilot release.
 - Local verification covered the mobile PWA, both Edge entry points and PostgreSQL transactions. An independent review of the first MVP head identified workflow and retry issues. Regression tests exercise the fixes, including concurrent delivery requests and a disposal retry after the browser loses its reply. See [MVP validation evidence](VALIDATION.md#preptrack-mvp-local-validation).
-- The current application work is on local branch `fix/preptrack-store-inventory-scope`. GitHub PR and CI, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
+- The current application work is on local branch `feat/preptrack-locations-and-frozen-packaging`. GitHub PR and CI, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
 
 ## Resume checklist
 
