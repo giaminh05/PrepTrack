@@ -24,12 +24,14 @@ Each store account now receives inventory, jars, low-stock flags, and count hist
 
 Both branches use Fridge and Walk-in Cooler in new transactions. Frozen fruit packaging follows the owner's update. Bags and cases have separate balances, and a count can include the same package in both locations. See [storage and packaging requirements](PRODUCT_REQUIREMENTS.md#pt-12-storage-locations-and-frozen-fruit-packaging).
 
+The owner requested a Taste Skill interface refresh. Inventory brings the stock-count action and filters forward. Count entry uses a compact item list, and the desktop prep view puts the batch form beside the store's jars. See [interface verification](VALIDATION.md#taste-skill-interface-refresh).
+
 ## Verification status
 
 - The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.
 - A read-only Supabase check returned one Free organization and one visible active project. Confirm creation rights and the intended Free project slot before provisioning. Plan private backup custody and an isolated restore trial before pilot release.
 - Local verification covered the mobile PWA, both Edge entry points and PostgreSQL transactions. An independent review of the first MVP head identified workflow and retry issues. Regression tests exercise the fixes, including concurrent delivery requests and a disposal retry after the browser loses its reply. See [MVP validation evidence](VALIDATION.md#preptrack-mvp-local-validation).
-- The current application work is on local branch `feat/preptrack-locations-and-frozen-packaging`. GitHub PR and CI, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
+- The current application work is on local branch `feat/preptrack-taste-interface`. GitHub PR and CI, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
 
 ## Resume checklist
 
