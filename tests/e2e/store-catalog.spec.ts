@@ -111,8 +111,16 @@ test('a restored case count stays editable and submitting it leaves bags uncount
   await expect(carton).toHaveValue('3')
   await carton.clear()
   await expect(carton).toBeFocused()
+  await carton.fill('4,')
+  const submit = page.getByRole('button', { name: 'Gửi kiểm kê', exact: true })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await packaging.selectOption('frozen-mango-bag')
+    await submit.click()
+    await expect(carton).toBeFocused()
+    await expect(carton).toHaveAttribute('aria-invalid', 'true')
+  }
   await carton.fill('4')
-  await page.getByRole('button', { name: 'Gửi kiểm kê', exact: true }).click()
+  await submit.click()
   await expect(page.getByText('Đã gửi phiếu kiểm kê.', { exact: true })).toBeVisible()
   expect(observed).toMatchObject([
     { itemId: 'frozen-mango-bag', state: 'uncounted', stockId: 'bag-stock', basisRevision: 2 },

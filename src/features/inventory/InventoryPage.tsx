@@ -14,7 +14,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
   stationStoreId?: string
   manager?: boolean
 }) {
-  const { t, time, amount, category: categoryName } = useLocale()
+  const { t, time, amount, unit, category: categoryName } = useLocale()
   const requestedStore = new URLSearchParams(location.search).get('store')
   const [selectedStore, setSelectedStore] = useState(() => inventory.stores.find(store => store.id === requestedStore)?.id ?? 'combined')
   const storeId = stationStoreId ?? selectedStore
@@ -95,6 +95,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
           {Array.from(products.values()).filter(([item]) => item.category === category).map(variants => {
             const item = variants[0]
             const recordedVariants = variants.filter(variant => rowsByItem.has(variant.id))
+            const unrecordedUnits = variants.filter(variant => !rowsByItem.has(variant.id)).map(variant => unit(variant.unit)).join(' · ')
             const allRows = variants.flatMap(variant => rowsByItem.get(variant.id) ?? [])
             const lowScopes = [...new Set(variants.flatMap(variant => lowByItem.get(variant.id) ?? []))]
             const affectedStores = lowScopes.filter(id => id !== 'combined').map(storeName).join(', ')
@@ -120,6 +121,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
                         && <small>{t('missingStore')}</small>}
                     </div>
                   })}
+                {recordedVariants.length > 0 && unrecordedUnits && <small>{t('unrecorded')} ({unrecordedUnits})</small>}
               </div>
             </div>
           })}

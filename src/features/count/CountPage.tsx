@@ -102,7 +102,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   const [showHistory, setShowHistory] = useState(false)
   const [onlyRemaining, setOnlyRemaining] = useState(false)
   const [focusedItem, setFocusedItem] = useState<string | null>(null)
-  const [invalidLine, setInvalidLine] = useState<string | null>(null)
+  const [invalidLine, setInvalidLine] = useState<{ key: string } | null>(null)
   const { newJarInput, revealJar } = useNewJarFocus()
   const { post, busy, error, clearError } = useMutation(actor.id)
   const initial = useMemo<CountDraft>(() => ({
@@ -129,7 +129,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   }, [key])
 
   useEffect(() => {
-    if (invalidLine) document.getElementById(quantityId(invalidLine))?.focus()
+    if (invalidLine) document.getElementById(quantityId(invalidLine.key))?.focus()
   }, [invalidLine])
 
   function choosePackage(productId: string, itemId: string) {
@@ -143,7 +143,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
       .catch(() => setSaved('draftFailed'))
   }
   function edit(line: DraftLine, patch: Partial<DraftLine>) {
-    if (invalidLine === line.key && patch.quantity !== undefined) setInvalidLine(null)
+    if (invalidLine?.key === line.key && patch.quantity !== undefined) setInvalidLine(null)
     setLines(draft.lines.map(row => row.key === line.key
       ? { ...row, ...patch, observedAt: new Date().toISOString() } : row))
   }
@@ -167,7 +167,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
       setOnlyRemaining(false)
       selectCategory(item?.category ?? null)
       if (item?.productId) choosePackage(item.productId, item.id)
-      setInvalidLine(invalid.key)
+      setInvalidLine({ key: invalid.key })
       return
     }
     clearError()
@@ -208,7 +208,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     itemLineCounts.set(line.itemId, number)
     const item = itemById.get(line.itemId)
     const productId = item?.productId ?? line.itemId
-    if (item?.productId && isRecorded(line)) {
+    if (item?.productId && (!areaFilter || line.areaId === areaFilter) && isRecorded(line)) {
       const values = packageAmounts.get(item.id) ?? []
       values.push(line.quantity.trim().replace(',', '.'))
       packageAmounts.set(item.id, values)
@@ -319,7 +319,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
                   const multiple = (itemLineCounts.get(variant.id) ?? 0) > 1
                   return <CountLine key={line.key} line={line} item={variant} areas={areas}
                     jarName={line.jarRef ?? t('jarNumber', { number })} multiple={multiple}
-                    busy={busy} invalid={invalidLine === line.key} highlight={newJarInput === quantityId(line.key)}
+                    busy={busy} invalid={invalidLine?.key === line.key} highlight={newJarInput === quantityId(line.key)}
                     edit={patch => edit(line, patch)}
                     remove={!line.stockId && multiple ? () => setLines(draft.lines.filter(row => row.key !== line.key)) : undefined}
                     addLocation={!variant.prep && !multiple ? areaId => addLine(variant, areaId) : undefined} />
