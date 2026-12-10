@@ -30,6 +30,8 @@ For the approved live pilot, create individual users with Supabase Auth and enro
 
 Confirm a Free project slot, account creation access, and owner-approved private backup custody. Use the project's own Auth and database. Apply the versioned SQL through the reviewed migration path and verify intended grants and roles. Use only the publishable browser key with the PWA build.
 
+Apply `20261210000100_count_details.sql` before serving the submitted-count dialog. It reads existing observations and adds a scoped command for one report. Earlier app versions remain compatible with the updated command and report summaries.
+
 Set the Edge secret `PREPTRACK_ALLOWED_ORIGINS` to the exact authorized HTTPS app origin. Use the provider's server-only role secret and scoped project credentials. Keep the VAPID private key, scheduler secret, and any database/backup credentials in approved secret storage. Expose the public VAPID key to the PWA through `VITE_PREPTRACK_VAPID_PUBLIC`. Configure `PREPTRACK_VAPID_SUBJECT`, `PREPTRACK_VAPID_PUBLIC`, `PREPTRACK_VAPID_PRIVATE` and a dedicated random `PREPTRACK_SCHEDULE_SECRET` on the push worker. Configure the two named Vault secrets referenced in [push schedule](../supabase/ops/push-schedule.sql), enable Cron and pg_net as needed, then install the five-minute job in the approved environment. Check job failures, the queue's last success, and a manager-only push subscription.
 
 Build the reviewed Git commit with HTTPS backend settings, then record the source SHA, schema migrations, static asset digest and exact deployed version. Use the free static asset host and confirm manifest/service-worker headers. Verify Auth and a database write readback before announcing access. Test service-worker update with a saved count draft.

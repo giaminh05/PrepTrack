@@ -38,7 +38,7 @@ function localizedText(language: Language) {
   return {
     t, unit,
     amount: (value: string, unitId: string) => value + ' ' + unit(unitId),
-    date: (value: string | null) => value ? labelDate(value) : t('needsReview'),
+    date: (value: string | null) => value ? labelDate(value) : t('unknownDate'),
     time: (value: string | null) => value ? localTime(value, language) : t('notCounted'),
     area: (value: string) => named(areaKeys, value),
     category: (value: string) => named(categoryKeys, value),

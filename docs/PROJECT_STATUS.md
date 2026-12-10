@@ -14,7 +14,7 @@ The owner requested a phone usability redesign. The `feat/preptrack-mobile-redes
 
 The owner approved faster navigation, a smaller stock-count header, and the fix for prep fields lost during a slow assignment load. See [workflow and performance verification](VALIDATION.md#same-document-navigation-and-prep-entry).
 
-The iPhone prep form gives each date and storage control its own row on small screens. The label preview can download a 2.25 × 1.25 inch PDF for the selected jar. See [form and label verification](VALIDATION.md#small-phone-prep-form-and-label-pdf).
+The owner simplified phone workflows on December 10. Submitted count details open in a dialog, count locations appear beside quantities, and a new jar receives focus and a visible highlight. The prep date picker fits within its field. The label preview offers one print action for the selected jar. See [mobile count and prep verification](VALIDATION.md#submitted-counts-and-prep-on-small-phones).
 
 ## Verification status
 

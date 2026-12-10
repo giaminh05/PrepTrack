@@ -3,7 +3,9 @@ import type { FormEvent } from 'react'
 import type { Inventory, JarLabel as Label, StockRow, Store, UserContext } from '../../../supabase/functions/_shared/contracts'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
+import DateField from '../../components/DateField'
 import Icon from '../../components/Icon'
+import { useNewJarFocus } from '../../components/useNewJarFocus'
 import { appRoute } from '../../navigation'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import JarLabel from './JarLabel'
@@ -48,7 +50,9 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
   const items = inventory.items.filter(item => item.prep)
   const [jobId, setJobId] = useState(manager ? '' : jobs[0]?.id ?? '')
   const [itemId, setItemId] = useState(items[0]?.id ?? '')
+  const [preparedOn, setPreparedOn] = useState(store.today)
   const [rows, setRows] = useState(1)
+  const { newJarInput, revealJar } = useNewJarFocus()
   const job = jobs.find(entry => entry.id === jobId)
   const jobUnavailable = Boolean(jobId && !job)
   const chosen = items.find(item => item.id === (job?.itemId ?? itemId))
@@ -61,10 +65,10 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
     const form = event.currentTarget
     const values = new FormData(form)
     const result = await post<{ jars: Label[] }>('finish_prep', {
-      jobId: jobId || undefined, itemId: chosen!.id, preparedOn: values.get('day'), areaId: values.get('area'),
+      jobId: jobId || undefined, itemId: chosen!.id, preparedOn, areaId: values.get('area'),
       jars: Array.from({ length: rows }, (_, i) => ({ quantity: { value: decimal(values.get('amount' + i)), unitId: values.get('unit' + i) } })),
     })
-    if (result) { form.reset(); setJobId(''); setRows(1); done(result.value.jars) }
+    if (result) { form.reset(); setJobId(''); setRows(1); setPreparedOn(store.today); done(result.value.jars) }
   }
   return <form className="panel batch-form" onSubmit={submit}>
     <h2>{t('newBatch')}</h2>
@@ -74,13 +78,15 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
       {jobs.map(entry => <option key={entry.id} value={entry.id}>{entry.itemName} · {entry.assignedTo}</option>)}</select></label>}
     {!job && <label>{t('item')}<select value={itemId} onChange={event => setItemId(event.target.value)}>
       {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-    <div className="batch-details"><label>{t('preparedOn')}<input name="day" type="date" defaultValue={store.today} max={store.today} required /></label>
+    <div className="batch-details"><DateField label={t('preparedOn')} value={preparedOn}
+      onChange={setPreparedOn} max={store.today} disabled={busy} required />
       <label>{t('place')}<select name="area" defaultValue={store.id + '-back'}>
         {areas.map(area => <option key={area.id} value={area.id}>{areaName(area.name)}</option>)}</select></label></div>
-    {Array.from({ length: rows }, (_, i) => <fieldset className="jar-input" key={i}>
+    {Array.from({ length: rows }, (_, i) => <fieldset className="jar-input" key={i}
+      data-new-jar={newJarInput === 'prep-quantity-' + i || undefined}>
       <legend>{t('jarNumber', { number: i + 1 })}</legend>
       <div className="form-grid">
-        <label>{t('quantity')}<input name={'amount' + i} aria-label={t('jarQuantity', { number: i + 1 })}
+        <label>{t('quantity')}<input id={'prep-quantity-' + i} name={'amount' + i} aria-label={t('jarQuantity', { number: i + 1 })}
           inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,9})?" required /></label>
         <label>{t('unit')}<select aria-label={t('jarUnit', { number: i + 1 })} key={chosen.id}
           name={'unit' + i} defaultValue={chosen.unit}>
@@ -88,7 +94,10 @@ function BatchForm({ inventory, store, jobs, manager, done }: {
       </div>
     </fieldset>)}
     <div className="button-row">
-      <button type="button" className="secondary" disabled={rows >= 60 || busy} onClick={() => setRows(rows + 1)}>
+      <button type="button" className="secondary" disabled={rows >= 60 || busy} onClick={() => {
+        setRows(rows + 1)
+        revealJar('prep-quantity-' + rows)
+      }}>
         <Icon name="plus" />{t('addJar')}
       </button>
       {rows > 1 && <button type="button" className="secondary" disabled={busy} onClick={() => setRows(rows - 1)}>{t('removeLast')}</button>}
@@ -105,20 +114,23 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
   const { t, unit: unitName } = useLocale()
   const label = row.label!
   const expired = label.useBy && label.useBy < store.today && !label.needsReview
-  const [mode, setMode] = useState<'report' | 'dispose' | 'verify' | ''>('')
+  const [mode, setMode] = useState<'dispose' | 'verify' | ''>('')
+  const [preparedOn, setPreparedOn] = useState(label.preparedOn ?? '')
+  const [useBy, setUseBy] = useState(label.useBy ?? '')
+  const hasResolution = label.needsReview && manager
+  if (!expired && !hasResolution) return null
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
-    const hasResolution = label.needsReview && manager
     void submit({
       action: hasResolution ? 'resolve_jar' : 'report_jar',
       requestId: crypto.randomUUID(),
       jarRef: label.jarRef,
       payload: {
         stockId: row.id, reason: values.get('reason'), quantity: mode === 'dispose' ? { value: decimal(values.get('quantity')), unitId: unit } : null,
-        disposition: mode === 'dispose' ? 'expired_disposed' : 'needs_review',
+        disposition: mode === 'dispose' ? 'expired_disposed' : undefined,
         resolution: mode === 'verify' ? 'confirm_dates' : 'dispose',
-        preparedOn: values.get('made'), useBy: values.get('expiry'),
+        preparedOn, useBy,
       },
     })
     setMode('')
@@ -126,15 +138,14 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
   return <>
     <div className="button-row">
       {expired && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>{t('jarDiscarded')}</button>}
-      {!label.needsReview && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('report')}>{t('needsReview')}</button>}
-      {label.needsReview && manager && <>
+      {hasResolution && <>
         <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('verify')}>{t('verifyLabel')}</button>
         <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>{t('discardJar')}</button></>}
     </div>
     {mode && <form className="stack" onSubmit={save}>
       {mode === 'verify' && <div className="form-grid">
-        <label>{t('verifiedPrepDate')}<input name="made" type="date" defaultValue={label.preparedOn ?? ''} required /></label>
-        <label>{t('verifiedUseBy')}<input name="expiry" type="date" defaultValue={label.useBy ?? ''} required /></label>
+        <DateField label={t('verifiedPrepDate')} value={preparedOn} onChange={setPreparedOn} required />
+        <DateField label={t('verifiedUseBy')} value={useBy} onChange={setUseBy} required />
       </div>}
       {mode === 'dispose' && <label>{t('discardedAmount', { unit: unitName(unit) })}<input name="quantity" inputMode="decimal" defaultValue={row.quantity} required /></label>}
       <label>{t('reason')}<input name="reason" defaultValue={expired && mode === 'dispose' ? t('expiredReason') : ''} required maxLength={300} /></label>
@@ -190,7 +201,7 @@ export default function PrepPage({ context, inventory, store, refresh }: {
         const item = inventory.items.find(value => value.id === row.itemId)
         if (!item || !row.label) return null
         const tag = row.label
-        const status = tag.needsReview ? 'needsReview' : tag.useBy && tag.useBy < store.today ? 'expired' : 'withinDate'
+        const status = tag.needsReview ? 'notAvailableForUse' : tag.useBy && tag.useBy < store.today ? 'expired' : 'withinDate'
         return <article className="panel" key={row.id}>
           <div className="item-title"><strong>{tag.itemName} · {tag.jarRef}</strong><span className={'status' + (status !== 'withinDate' ? ' status-warn' : '')}>{t(status)}</span></div>
           <p>{amount(row.quantity, item.unit)} · {t('useBy')} {date(tag.useBy)}</p>

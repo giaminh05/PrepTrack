@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { JarLabel as Label } from '../../../supabase/functions/_shared/contracts'
-import { useLocale } from '../../locale'
 import Icon from '../../components/Icon'
-import { labelInches, makeLabelDocument } from './labelDocument'
-import type { LabelText } from './labelDocument'
+import Modal from '../../components/Modal'
+import { useLocale } from '../../locale'
+import { labelInches, makeLabelArtwork } from './labelArtwork'
+import type { LabelText } from './labelArtwork'
 import labelPrintStyles from './label-print.css?inline'
 
 function LabelContent({ text }: { text: LabelText }) {
@@ -23,8 +24,7 @@ export default function JarLabel({ label, close, sequence }: {
   sequence?: { index: number; total: number; select: (index: number) => void }
 }) {
   const { t, amount, date, record } = useLocale()
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [result, setResult] = useState<{ text: LabelText; artwork?: { preview: string; href: string } }>()
+  const [result, setResult] = useState<{ text: LabelText; artwork: string }>()
   const text = useMemo<LabelText>(() => ({
     item: label.itemName,
     quantity: amount(label.quantity.value, label.quantity.unitId),
@@ -33,62 +33,39 @@ export default function JarLabel({ label, close, sequence }: {
     prepared: { heading: t('preparedOn'), date: date(label.preparedOn) },
     useBy: { heading: t('useBy'), date: date(label.useBy) },
   }), [label, amount, t, record, date])
-  const current = result?.text === text ? result : undefined
-  const artwork = current?.artwork
+  const artwork = result?.text === text ? result.artwork : undefined
 
   useEffect(() => {
-    const modal = dialog.current
-    modal?.showModal()
-    return () => modal?.close()
-  }, [])
-  useEffect(() => {
     let active = true
-    let href: string | undefined
-    void makeLabelDocument(text).then(file => {
-      if (!active) return
-      href = URL.createObjectURL(file.pdf)
-      setResult({ text, artwork: { preview: file.preview, href } })
-    }).catch(() => {
-      if (active) setResult({ text })
-    })
-    return () => {
-      active = false
-      if (href) URL.revokeObjectURL(href)
-    }
+    void makeLabelArtwork(text).then(image => {
+      if (active) setResult({ text, artwork: image })
+    }).catch(() => { /* The HTML preview also prints at label size. */ })
+    return () => { active = false }
   }, [text])
 
   return <>
     <style>{labelPrintStyles}</style>
-    <dialog ref={dialog} className="dialog-panel" aria-labelledby="label-title"
-      onCancel={event => { event.preventDefault(); close() }}>
-      <section className="dialog-inner">
-        <div className="item-title">
-          <h2 id="label-title">{t('viewLabel')}</h2>
-          <button type="button" className="icon-button" aria-label={t('close')} title={t('close')} onClick={close}>
-            <Icon name="close" />
-          </button>
-        </div>
-        {sequence && <p className="muted" role="status">{t('jarSequence', { position: sequence.index + 1, total: sequence.total })}</p>}
+    <Modal title={t('viewLabel')} close={close}>
+      <div className="dialog-scroll label-dialog-content">
         <div className="label-preview">
-          {artwork && <img className="label-artwork" src={artwork.preview} alt="" />}
+          {artwork && <img className="label-artwork" src={artwork} alt="" />}
           <div className={artwork ? 'label-transcript' : undefined}><LabelContent text={text} /></div>
         </div>
-        <small>{t('labelSize', { size: `${labelInches.width} × ${labelInches.height}` })}</small>
-        {artwork && <a className="button" href={artwork.href}
-          download={'PrepTrack-' + text.reference.replace(/[^a-z0-9_-]/gi, '-') + '.pdf'}>{t('downloadLabelPdf')}</a>}
-        {!current && <p className="muted" role="status">{t('preparingLabelPdf')}</p>}
-        {current && !artwork && <p className="error" role="alert">{t('labelPdfFailed')}</p>}
-        <button type="button" className="secondary" onClick={() => window.print()}><Icon name="print" />{t('print')}</button>
+        <div className="label-preview-meta">
+          <small>{t('labelSize', { size: `${labelInches.width} × ${labelInches.height}` })}</small>
+          {sequence && <small role="status">{t('jarSequence', { position: sequence.index + 1, total: sequence.total })}</small>}
+        </div>
         {sequence && <div className="label-pagination">
           <button type="button" className="secondary" disabled={sequence.index === 0}
             onClick={() => sequence.select(sequence.index - 1)}>{t('previousLabel')}</button>
           <button type="button" className="secondary" disabled={sequence.index + 1 === sequence.total}
             onClick={() => sequence.select(sequence.index + 1)}>{t('nextLabel')}</button>
         </div>}
-      </section>
-    </dialog>
+        <button type="button" onClick={() => window.print()}><Icon name="print" />{t('print')}</button>
+      </div>
+    </Modal>
     {createPortal(<div id="print-output" aria-hidden="true">
-      {artwork ? <img className="label-artwork" src={artwork.preview} alt="" /> : <LabelContent text={text} />}
+      {artwork ? <img className="label-artwork" src={artwork} alt="" /> : <LabelContent text={text} />}
     </div>, document.body)}
   </>
 }

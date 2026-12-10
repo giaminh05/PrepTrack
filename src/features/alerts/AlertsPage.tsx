@@ -26,6 +26,7 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
   const { post, busy, error } = useMutation()
   const active = (data.value?.alerts ?? []).filter(alert => !alert.closedAt)
   const archived = (data.value?.alerts ?? []).filter(alert => alert.closedAt)
+  const jarActivity = (data.value?.issues ?? []).filter(issue => issue.kind === 'expired_disposed' || issue.kind === 'resolved')
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -98,10 +99,10 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
     </form>
     </details>
     <section className="stack"><h2>{t('jarActions')}</h2>
-      {data.value?.issues.length === 0 && <p className="muted">{t('noJarActions')}</p>}
-      {data.value?.issues.map(issue => <article className="panel" key={issue.id}>
+      {data.value && jarActivity.length === 0 && <p className="muted">{t('noJarActions')}</p>}
+      {jarActivity.map(issue => <article className="panel" key={issue.id}>
         <div className="item-title"><strong>{issue.itemName} · {scopeName(issue.storeId)}</strong>
-          <span className="status">{t(issue.kind === 'expired_disposed' ? 'discarded' : issue.kind === 'resolved' ? 'resolved' : 'needsReview')}</span></div>
+          <span className="status">{t(issue.kind === 'expired_disposed' ? 'discarded' : 'resolved')}</span></div>
         <small>{issue.actor} · {time(issue.createdAt)}
           {issue.quantity && ' · ' + amount(issue.quantity, issue.unit)}</small>
         <p>{record(issue.reason)}</p>

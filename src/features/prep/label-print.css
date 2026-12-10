@@ -1,7 +1,6 @@
 #print-output { display: none; }
-.dialog-panel { width: min(calc(100% - 1.5rem), 27rem); max-height: calc(100% - 1.5rem); padding: 0; border: 1px solid var(--border); border-radius: var(--radius); color: var(--ink); background: var(--surface); }
-.dialog-panel::backdrop { background: #0b1c15a6; }
-.dialog-inner { display: grid; gap: .75rem; padding: 1rem; }
+.label-dialog-content { display: grid; gap: .75rem; }
+.label-preview-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem .75rem; }
 .label-pagination { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
 .label-preview { position: relative; border: 1px solid #333; background: white; }
 .label-artwork { display: block; width: 100%; aspect-ratio: 9 / 5; }

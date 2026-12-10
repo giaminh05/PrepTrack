@@ -3,7 +3,7 @@ import type { Inventory, Store } from '../../../supabase/functions/_shared/contr
 export type DraftLine = {
   key: string; itemId: string; areaId: string; stockId?: string; jarId?: string; basisRevision: number
   jarRef?: string; quantity: string; unitId: string; preparedOn: string; useBy: string
-  needsReview: boolean; observedAt: string
+  observedAt: string
 }
 
 export const countQuantityPattern = '[0-9]{1,12}([.,][0-9]{1,9})?'
@@ -15,7 +15,7 @@ export function validCountQuantity(value: string) {
 
 export function newLine(itemId: string, areaId: string, unitId: string): DraftLine {
   return { key: crypto.randomUUID(), itemId, areaId, unitId, basisRevision: 0,
-    quantity: '', preparedOn: '', useBy: '', needsReview: false, observedAt: new Date().toISOString() }
+    quantity: '', preparedOn: '', useBy: '', observedAt: new Date().toISOString() }
 }
 
 export function initialLines(inventory: Inventory, store: Store): DraftLine[] {
@@ -36,7 +36,7 @@ export function asObservation(line: DraftLine) {
   return {
     itemId: line.itemId, areaId: line.areaId, stockId: line.stockId, jarId: line.jarId,
     basisRevision: line.basisRevision, observedAt: line.observedAt,
-    state: line.needsReview ? 'needs_review' : value ? 'counted' : 'uncounted',
+    state: value ? 'counted' : 'uncounted',
     quantity: value ? { value, unitId: line.unitId } : undefined,
     preparedOn: line.preparedOn || undefined, useBy: line.useBy || undefined,
   }

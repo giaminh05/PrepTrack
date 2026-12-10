@@ -3,19 +3,19 @@ import { errorKey, invoke } from './api'
 import { useLocale } from '../locale'
 import type { MessageKey } from '../messages'
 
-export function useQuery<T>(action: string, scope: string) {
+export function useQuery<T>(action: string, scope: string, payload?: Record<string, unknown>) {
   const { t } = useLocale()
   const [state, setState] = useState<{ value?: T; error?: MessageKey }>({})
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    void invoke<T>(action, {}, undefined, controller.signal).then(result => {
+    void invoke<T>(action, payload ?? {}, undefined, controller.signal).then(result => {
       if (!controller.signal.aborted) setState({ value: result.value })
     }).catch((reason: unknown) => {
       if (!controller.signal.aborted) setState({ error: errorKey(reason) })
     })
     return () => controller.abort()
-  }, [action, revision, scope])
+  }, [action, revision, scope, payload])
   return { value: state.value, loading: state.value === undefined && !state.error,
     error: state.error && t(state.error), reload: () => setRevision(value => value + 1) }
 }
