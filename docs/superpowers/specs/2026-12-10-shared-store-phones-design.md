@@ -1,6 +1,6 @@
 # Shared store phones and staff PINs
 
-Date 2026-12-10. Status proposed for owner review. This revision updates the identity and prep parts of PT-01 and PT-03 and the actor checks for PT-02, PT-04, and PT-06.
+Approved by the owner on 2026-12-10. This revision updates the identity and prep parts of PT-01 and PT-03 and the actor checks for PT-02, PT-04, and PT-06.
 
 ## Store workflow
 
@@ -12,15 +12,13 @@ Date 2026-12-10. Status proposed for owner review. This revision updates the ide
 
 ## Manager access
 
-The proposal uses the two store accounts and a separate manager password to open the management area. Manager access can span both stores and covers employee records, PIN creation and reset, thresholds, corrections, and trips. The elevated session expires automatically. Management audit records identify the manager who authorized the action. The staff PIN establishes who performed a count, made a batch, or completed another staff action.
-
-A dedicated manager Supabase Auth login would simplify separate management sessions, password recovery, and enrollment for phone alerts. It would add a sign-in outside the two store accounts. The manager-password proposal follows the two-account preference and requires server-managed privileged sessions. Confirm the approach with the owner before changing authorization. Keep phone-alert enrollment restricted to a manager-approved device and confirm reception and revocation in the pilot.
+The owner chose a separate manager Supabase Auth account alongside the two store accounts. Manager access can span both stores and covers employee records, PIN creation and reset, thresholds, corrections, trips, and personal phone-alert enrollment. Management audit records identify the manager who authorized the action. The staff PIN identifies the employee who performed a count, made a batch, or completed another staff action. This design also keeps manager sign-in and recovery on the existing Supabase Auth path. [Supabase user sessions](https://supabase.com/docs/guides/auth/sessions)
 
 ## Identity and posting
 
-The current gateway assumes the Supabase user ID identifies the person in `prep.members`. The proposed gateway verifies the Supabase Auth session, looks up its assigned store or a valid manager session, and separately resolves the actor for each operation. Keep person IDs, names on saved labels, and count and movement associations. The assigned store comes from the verified session, with server enforcement on writes and storage-area references even when a client requests another store.
+The gateway verifies the Supabase Auth session, looks up its assigned store or an active manager's membership, and separately resolves the actor for each operation. Person IDs, names on saved labels, and count and movement associations remain traceable. The assigned store comes from the verified session, with server enforcement on writes and storage-area references even when a client requests another store.
 
-Accept PINs as four digits, including leading zeroes. Active PINs are unique across the stores, with one employee identity eligible at both assigned locations. Generate a keyed verifier using a server-side secret and keep the verifier in the private database schema. Rate-limit failed attempts across each store account and session. Changing a PIN or deactivating an employee invalidates their prior credential. Accept PINs through the authenticated HTTPS gateway and exclude them from command payload archives, device drafts, diagnostics, and responses. Protect manager passwords with a password verifier and separate rate limits. Neither credential enters the frontend bundle.
+Accept PINs as four digits, including leading zeroes. Active PINs are unique across the stores, with one employee identity eligible at both assigned locations. Generate a keyed verifier using a server-side secret and keep the verifier in the private database schema. Limit a store account to five failed guesses in a five-minute window, across its sessions. Resetting or revoking a PIN invalidates its prior value. Accept PINs through the authenticated HTTPS gateway and exclude them from command archives, drafts, diagnostics, and responses. Supabase Auth handles the named manager's password and session. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
 For staff writes, use one request for verification and posting. Resolve the verified person and store before calling the inventory transaction, using a stable operation ID for safe retries. Bind the ID to the verified store, person, and operation. Recheck authorization on retry and return the original result when the identical operation already committed. Retain form data through PIN failures and connection interruptions. Keep count drafts on the active store phone and clear the entered PIN after submission.
 
@@ -40,7 +38,7 @@ For staff writes, use one request for verification and posting. Resolve the veri
 ## Implementation and verification sequence
 
 1. Add the store-account and credential mappings in an additive migration. Keep the existing `prep.members` and inventory ledger and exercise compatibility with existing count, label, and transfer history.
-2. Add the verified actor and locked-store checks to the gateway and ship the shared phone view with direct count and prep forms. Include manager credential and PIN management. Use synthetic employees and test all permitted and denied requests, resets, retries, deliveries, expiries, and concurrent updates.
+2. Add the verified actor and locked-store checks to the gateway and ship the shared phone view with direct count and prep forms. Include employee PIN management for the named manager account. Use synthetic employees and test permitted and denied requests, resets, retries, deliveries, expiries, and concurrent updates.
 3. Update the private demo with two clearly labeled sample stores. Verify the store banner, PIN prompt, and actual actor's name on both submitted counts and labels in English and Vietnamese. Verify management and standard operations on the store phones before a live release.
 
 Use the existing PWA, database, and authenticated API under the USD 0 monthly services target. Store-account provisioning, manager recovery, and real device and notification verification belong in the pilot. Before a rollout, test backup and restore of employee mappings and existing business records. A rollback must preserve posted inventory and the deployed store-account access boundaries.

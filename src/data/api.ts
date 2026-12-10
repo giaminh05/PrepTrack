@@ -5,6 +5,7 @@ import type { MessageKey } from '../messages'
 const messages: Record<string, MessageKey> = {
   auth: 'authError', permission: 'permissionError', conflict: 'conflictError',
   input: 'inputError', size: 'tooLarge',
+  pin_required: 'pinRequired', pin_format: 'pinFormat', pin_invalid: 'pinInvalid', pin_locked: 'pinLocked', pin_in_use: 'pinInUse',
   pushUnsupported: 'pushUnsupported', pushPermission: 'pushPermission', pushRegistration: 'pushRegistration',
   pushKeys: 'pushKeys', pushSessionChanged: 'pushSessionChanged',
 }
@@ -19,7 +20,7 @@ export function errorKey(error: unknown, fallback: MessageKey = 'unconfirmed'): 
 }
 
 export async function invoke<T>(
-  action: string, payload: Record<string, unknown> = {}, requestId?: string, signal?: AbortSignal, expectedActorId?: string,
+  action: string, payload: Record<string, unknown> = {}, requestId?: string, signal?: AbortSignal, expectedActorId?: string, pin?: string,
 ): Promise<ApiResult<T>> {
   const session = (await authClient?.auth.getSession())?.data.session
   const token = session?.access_token
@@ -27,7 +28,7 @@ export async function invoke<T>(
   const response = await fetch(supabaseUrl + '/functions/v1/inventory', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: publishableKey, Authorization: 'Bearer ' + token },
-    body: JSON.stringify({ action, payload, requestId }),
+    body: JSON.stringify({ action, payload, requestId, pin }),
     cache: 'no-store',
     signal,
   }).catch((error: unknown) => {

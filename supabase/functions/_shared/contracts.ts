@@ -3,8 +3,8 @@ export type Role = 'manager' | 'staff'
 export type Store = { id: string; name: string; timezone: string; today: string }
 export type Area = { id: string; storeId: string; name: string }
 export type Item = { id: string; name: string; category: string; unit: string; units: string[]; prep: boolean }
-export type Actor = { id: string; name: string; role: Role; stores: string[] }
-export type Staff = Omit<Actor, 'role'>
+export type Actor = { id: string; name: string; role: Role; stores: string[]; stationStoreId?: string }
+export type Staff = Omit<Actor, 'role' | 'stationStoreId'>
 export type UserContext = { actor: Actor; staff: Staff[] }
 export type JarLabel = {
   id: string
@@ -31,4 +31,4 @@ export type StockRow = {
   label: JarLabel | null
 }
 export type Inventory = { items: Item[]; stores: Store[]; areas: Area[]; stock: StockRow[]; lowFlags?: { itemId: string; scope: string }[] }
-export type ApiResult<T> = { status: 'committed' | 'needs_review'; value: T }
+export type ApiResult<T> = { status: 'committed' | 'needs_review'; value: T; actorName?: string }

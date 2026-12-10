@@ -31,7 +31,7 @@ test('the browser records prep, delivery and stock in the same PostgreSQL databa
     await installFixture(page, command => {
       const encoded = Buffer.from(JSON.stringify(command)).toString('base64')
       const result = db("set role service_role; with input as (select convert_from(decode('" + encoded +
-        "','base64'),'UTF8')::jsonb as data) select public.preptrack_command('" + person.id +
+        "','base64'),'UTF8')::jsonb as data) select public.preptrack_session_command('" + person.id +
         "', (data->>'requestId')::uuid, data->>'action',data->'payload') from input;")
       return { apiResult: JSON.parse(result) }
     })

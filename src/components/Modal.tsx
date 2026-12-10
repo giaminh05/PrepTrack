@@ -13,6 +13,7 @@ export default function Modal({ title, close, children, className = '' }: {
     const panel = dialog.current
     const trigger = document.activeElement
     panel?.showModal()
+    panel?.querySelector<HTMLElement>('[data-dialog-focus]')?.focus()
     return () => {
       panel?.close()
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })

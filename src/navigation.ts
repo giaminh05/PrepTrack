@@ -5,10 +5,11 @@ export const views = [
   { id: 'transfer' },
   { id: 'alerts' },
 ] as const
-export type View = typeof views[number]['id']
+export type View = typeof views[number]['id'] | 'staff'
 
 export function activeView(search: string): View {
   const selected = new URLSearchParams(search).get('view')
+  if (selected === 'staff') return selected
   return views.find(view => view.id === selected)?.id ?? 'inventory'
 }
 

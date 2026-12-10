@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import type { Actor, Area, Inventory, Item, Store } from '../../../supabase/functions/_shared/contracts'
 import DateField from '../../components/DateField'
 import Icon from '../../components/Icon'
+import PinDialog from '../../components/PinDialog'
 import { useNewJarFocus } from '../../components/useNewJarFocus'
 import { useMutation } from '../../data/useWorkflow'
 import { useLocale } from '../../locale'
@@ -77,6 +78,8 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   const [loaded, setLoaded] = useState(false)
   const [saved, setSaved] = useState<MessageKey | ''>('')
   const [message, setMessage] = useState<MessageKey | ''>('')
+  const [submitter, setSubmitter] = useState<string>()
+  const [pinOpen, setPinOpen] = useState(false)
   const [filter, setFilter] = useState(initialFilter)
   const [areaFilter, setAreaFilter] = useState('')
   const [expandedCategory, selectCategory] = useState<string | null>(null)
@@ -85,7 +88,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
   const [focusedItem, setFocusedItem] = useState<string | null>(null)
   const [invalidLine, setInvalidLine] = useState<string | null>(null)
   const { newJarInput, revealJar } = useNewJarFocus()
-  const { post, busy, error } = useMutation()
+  const { post, busy, error, clearError } = useMutation(actor.id)
   const initial = useMemo(() => ({
     id: crypto.randomUUID(), businessDate: store.today, lines: initialLines(inventory, store),
   }), [inventory, store])
@@ -132,8 +135,9 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     setLines(lines)
     revealJar(quantityId(line.key))
   }
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy || !hasEntries) return
     const invalid = draft.lines.find(line => line.quantity.trim() && !validCountQuantity(line.quantity))
     if (invalid) {
       setFilter('')
@@ -143,12 +147,19 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
       setInvalidLine(invalid.key)
       return
     }
+    clearError()
+    if (actor.stationStoreId) setPinOpen(true)
+    else void sendCount()
+  }
+  async function sendCount(pin?: string) {
     const result = await post('submit_count', {
       storeId: store.id, businessDate: draft.businessDate, lines: draft.lines.map(asObservation),
-    }, draft.id)
+    }, draft.id, pin)
     if (result) {
+      setPinOpen(false)
       setSaved('')
       void saveDraft(key, null).catch(() => setSaved('draftReset'))
+      setSubmitter(result.actorName)
       setMessage(result.status === 'needs_review' ? 'countReview' : 'countSaved')
       refresh()
     }
@@ -180,7 +191,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
 
   return <>
     <div className="page-heading count-heading">
-      <div><h1>{t('count')}</h1><p className="muted">{date(draft.businessDate)}</p></div>
+      <div><h1>{t('count')}</h1><p className="muted">{actor.stationStoreId && store.name + ' · '}{date(draft.businessDate)}</p></div>
       {storeSelector}
     </div>
     <div className="count-view-switch">
@@ -194,7 +205,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
 
     {showHistory ? <SubmittedCounts actor={actor} store={store} refresh={refresh} /> : message
       ? <div className="notice count-confirmation" role="status">
-        <Icon name="check" /><span>{t(message)}</span><button type="button" onClick={() => {
+        <Icon name="check" /><span>{t(message)}{submitter && <small className="count-submitter">{t('countSavedBy', { name: submitter })}</small>}</span><button type="button" onClick={() => {
           setDraft(undefined)
           setMessage('')
         }}>{t('newCount')}</button>
@@ -248,7 +259,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
       })}
       {groups.size === 0 && <p className="panel empty-state">{t('noCountMatches')}</p>}
       <div className={'submit-dock' + (hasEntries ? '' : ' submit-dock-empty')}>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && !pinOpen && <p className="error" role="alert">{error}</p>}
         <div className="panel submit-bar">
           <div className="count-progress">
             <strong>{t('countedLines', { done: recorded, total: draft.lines.length })}</strong>
@@ -260,5 +271,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
       </div>
       </form>
     </>}
+    {pinOpen && <PinDialog action={t('sendCount')} busy={busy} error={error || undefined}
+      close={() => { clearError(); setPinOpen(false) }} submit={pin => void sendCount(pin)} />}
   </>
 }

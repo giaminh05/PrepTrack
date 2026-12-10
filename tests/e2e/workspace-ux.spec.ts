@@ -5,7 +5,6 @@ const inventory = {
   ...fixtureInventory,
   items: [{ id: 'whole-milk', name: 'Whole Milk', category: 'Milk & Dairy', prep: false, unit: 'each', units: ['each'] },
     ...fixtureInventory.items],
-  areas: [...fixtureInventory.areas, { id: 'duluth-back', storeId: 'duluth', name: 'Tủ sau' }],
   lowFlags: [{ itemId: 'classic-milk-tea', scope: 'duluth' }],
 }
 

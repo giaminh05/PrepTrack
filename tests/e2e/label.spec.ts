@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { installFixture, login } from './fixture'
+import { duluthPhone, installFixture, login } from './fixture'
 
 test('a saved jar opens a correctly sized single-label preview', async ({ page }) => {
   await installFixture(page, command => command.action === 'finish_prep' ? { jars: [{
@@ -75,37 +75,43 @@ test('a multi-jar batch offers each saved label in the same print dialog', async
   await expect(dialog).toHaveCount(0)
 })
 
-test('a delayed assignment list keeps the manager’s current batch entries', async ({ page }) => {
-  let release!: () => void
-  const assignments = new Promise<void>(resolve => { release = resolve })
-  await installFixture(page)
-  await page.route('**/__supabase/functions/v1/inventory', async route => {
-    if (route.request().postDataJSON().action !== 'read_prep') return route.fallback()
-    await assignments
-    await route.fulfill({ json: { status: 'committed', value: [{
-      id: 'job-late', itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea', assignedTo: 'Hà mẫu',
-      plannedQuantity: '3', unit: 'L', completedAt: null,
-    }] } })
+test('Duluth records prep directly and keeps both quantities after an incorrect PIN', async ({ page }) => {
+  const submissions: { id?: string; payload: Record<string, unknown> }[] = []
+  await installFixture(page, command => {
+    if (command.action !== 'finish_prep') return undefined
+    submissions.push({ id: command.requestId, payload: command.payload })
+    if (command.pin !== '0426') return { apiResult: { code: 'pin_invalid' }, statusCode: 422 }
+    const jar = { itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea', makerName: 'Quỳnh Anh',
+      preparedOn: '2026-12-08', useBy: '2026-12-15', needsReview: false }
+    return { jars: [
+      { ...jar, id: 'two', jarRef: 'H201', quantity: { value: '2.75', unitId: 'qt' } },
+      { ...jar, id: 'three', jarRef: 'H202', quantity: { value: '1.5', unitId: 'L' } },
+    ] }
+  }, duluthPhone)
+  await login(page)
+  await page.getByRole('link', { name: 'Làm mẻ' }).click()
+  await expect(page.getByLabel('Chi nhánh thao tác')).toHaveCount(0)
+  await expect(page.getByText('Việc đã giao', { exact: true })).toHaveCount(0)
+  await page.getByLabel('Hũ 1 số lượng').fill('2.75')
+  await page.getByLabel('Đơn vị hũ 1').selectOption('qt')
+  await page.getByRole('button', { name: 'Thêm hũ' }).click()
+  await page.getByLabel('Hũ 2 số lượng').fill('1.5')
+  await page.getByRole('button', { name: 'Lưu mẻ' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Nhập PIN nhân viên' })
+  expect(submissions).toEqual([])
+  await dialog.getByLabel('PIN 4 số').fill('9999')
+  await dialog.getByRole('button', { name: 'Lưu mẻ' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('PIN chưa đúng')
+  await expect(dialog.getByLabel('PIN 4 số')).toHaveValue('')
+  await dialog.getByLabel('PIN 4 số').fill('0426')
+  await dialog.getByRole('button', { name: 'Lưu mẻ' }).click()
+  await expect(page.getByRole('dialog', { name: 'Xem tem' })).toContainText('Quỳnh Anh')
+  expect(submissions).toHaveLength(2)
+  expect(submissions[0].id).toBe(submissions[1].id)
+  expect(submissions[1].payload).toEqual({
+    itemId: 'classic-milk-tea', areaId: 'duluth-back', preparedOn: '2026-12-08',
+    jars: [{ quantity: { value: '2.75', unitId: 'qt' } }, { quantity: { value: '1.5', unitId: 'L' } }],
   })
-  try {
-    await login(page)
-    await page.getByRole('link', { name: 'Làm mẻ' }).click()
-    await expect(page.getByText('Đang tải việc được giao…')).toBeVisible()
-    await page.getByLabel('Ngày làm', { exact: true }).fill('2026-11-25')
-    const first = page.getByLabel('Hũ 1 số lượng')
-    const second = page.getByLabel('Hũ 2 số lượng')
-    await first.fill('2.75')
-    await page.getByLabel('Đơn vị hũ 1').selectOption('qt')
-    await page.getByRole('button', { name: 'Thêm hũ' }).click()
-    await second.fill('1.5')
-    release()
-    await expect(page.getByRole('heading', { name: 'Việc cần làm' })).toBeVisible()
-    await expect(page.getByLabel('Việc đã giao')).toHaveValue('')
-    await expect(first).toHaveValue('2.75')
-    await expect(second).toHaveValue('1.5')
-    await expect(page.getByLabel('Đơn vị hũ 1')).toHaveValue('qt')
-    await expect(page.getByLabel('Ngày làm', { exact: true })).toHaveValue('2026-11-25')
-  } finally { release() }
 })
 
 test('the prep date and storage fields stack without overlapping on small phones', async ({ page }) => {

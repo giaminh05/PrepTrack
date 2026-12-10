@@ -35,7 +35,7 @@ export function useJarChange(actorId: string, storeId: string, confirmed: () => 
     setPending(remaining ?? null)
   }
 
-  async function submit(candidate: JarChange) {
+  async function submit(candidate: JarChange, pin?: string) {
     if (running.current) return
     running.current = true
     setBusy(true)
@@ -47,13 +47,14 @@ export function useJarChange(actorId: string, storeId: string, confirmed: () => 
       setPending(stored)
       if (stored.requestId !== candidate.requestId) return
       try {
-        await invoke(stored.action, stored.payload, stored.requestId, undefined, actorId)
+        await invoke(stored.action, stored.payload, stored.requestId, undefined, actorId, pin)
       } catch (reason) {
         if (reason instanceof RequestError && ['input', 'conflict', 'size'].includes(reason.code)) await clear(stored)
         throw reason
       }
       await clear(stored)
       confirmed()
+      return true
     } catch (reason) {
       setError(errorKey(reason, reason instanceof RequestError ? 'unconfirmed' : 'deviceSaveFailed'))
     } finally {
@@ -62,5 +63,5 @@ export function useJarChange(actorId: string, storeId: string, confirmed: () => 
     }
   }
 
-  return { pending, busy, error: error && t(error), submit }
+  return { pending, busy, error: error && t(error), submit, clearError: () => setError('') }
 }

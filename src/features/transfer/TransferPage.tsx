@@ -6,6 +6,7 @@ import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
 import { useMutation, useQuery } from '../../data/useWorkflow'
 import Icon from '../../components/Icon'
+import PinDialog from '../../components/PinDialog'
 import JarLabel from '../prep/JarLabel'
 
 type TripLine = {
@@ -40,7 +41,7 @@ function CreateTrip({ context, inventory, done }: { context: UserContext; invent
     if (result) { form.reset(); setRows(1); done() }
   }
   return <details className="panel"><summary><Icon name="plus" />{t('newTrip')}<Icon name="chevron" className="icon summary-tail" /></summary>
-    {candidates.length ? <form className="stack" onSubmit={submit}>
+    {candidates.length && context.staff.length ? <form className="stack" onSubmit={submit}>
       <label>{t('courier')}<select name="courier" required>
         {context.staff.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
       {Array.from({ length: rows }, (_, i) => <fieldset className="count-row" key={i}>
@@ -53,7 +54,7 @@ function CreateTrip({ context, inventory, done }: { context: UserContext; invent
         <button disabled={busy}>{t('saveTrip')}</button>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
-    </form> : <p className="muted">{t('noSourceStock')}</p>}
+    </form> : <p className="muted">{t(candidates.length ? 'noCouriers' : 'noSourceStock')}</p>}
   </details>
 }
 
@@ -81,25 +82,35 @@ function TripEntry({ index, candidates, inventory, areas }: {
   </>
 }
 
-function CourierForm({ trip, done }: { trip: Trip; done: (review: boolean) => void }) {
+function CourierForm({ trip, actor, done }: { trip: Trip; actor: UserContext['actor']; done: (review: boolean) => void }) {
   const { t, unit } = useLocale()
-  const { post, busy, error } = useMutation()
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  const { post, busy, error, clearError } = useMutation(actor.id)
+  const [pending, setPending] = useState<Record<string, unknown>>()
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
-    const result = await post('record_delivery', { tripId: trip.id, actualLines: trip.lines.map(line => ({
+    const payload = { tripId: trip.id, actualLines: trip.lines.map(line => ({
       lineId: line.id, quantity: { value: numberInput(values.get(line.id)), unitId: line.unit },
-    })) })
-    if (result) done(result.status === 'needs_review')
+    })) }
+    clearError()
+    if (actor.stationStoreId) setPending(payload)
+    else void save(payload)
   }
-  return <form className="stack courier-form" onSubmit={submit}>
+  async function save(payload: Record<string, unknown>, pin?: string) {
+    const result = await post('record_delivery', payload, undefined, pin)
+    if (result) { setPending(undefined); done(result.status === 'needs_review') }
+  }
+  return <><form className="stack courier-form" onSubmit={submit}>
     <p className="muted">{t('deliveryHelp')}</p>
     {trip.lines.map(line => <label key={line.id}>{t('actualAmount', { item: line.itemName })} ({unit(line.unit)})
       <input aria-label={t('actualAmount', { item: line.itemName })} name={line.id} inputMode="decimal" defaultValue={line.plannedQuantity} required />
     </label>)}
     <button disabled={busy}><Icon name="check" />{t('delivered')}</button>
-    {error && <p role="alert" className="error">{error}</p>}
+    {error && !pending && <p role="alert" className="error">{error}</p>}
   </form>
+    {pending && <PinDialog action={t('delivered')} busy={busy} error={error || undefined}
+      close={() => { clearError(); setPending(undefined) }} submit={pin => void save(pending, pin)} />}
+  </>
 }
 
 function CorrectTrip({ trip, reload, done }: { trip: Trip; reload: () => void; done: () => void }) {
@@ -168,8 +179,8 @@ export default function TransferPage({ context, inventory, refresh }: {
           <button className="secondary" onClick={() => setLabel(line.destinationLabel)}>{t('newJarLabel')}</button>}</div>
       </div>)}
       {trip.resolution && <small>{trip.resolution}</small>}
-      {trip.state === 'open' && trip.courierId === context.actor.id &&
-        <CourierForm trip={trip} done={review => update(review ? 'tripNeedsReview' : 'tripSaved')} />}
+      {trip.state === 'open' && (context.actor.stationStoreId || trip.courierId === context.actor.id) &&
+        <CourierForm actor={context.actor} trip={trip} done={review => update(review ? 'tripNeedsReview' : 'tripSaved')} />}
       {manager && ['open','needs_review'].includes(trip.state) && <CorrectTrip trip={trip} reload={trips.reload}
         done={() => update('tripUpdated')} />}
     </article>

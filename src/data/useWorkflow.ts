@@ -20,13 +20,13 @@ export function useQuery<T>(action: string, scope: string, payload?: Record<stri
     error: state.error && t(state.error), reload: () => setRevision(value => value + 1) }
 }
 
-export function useMutation() {
+export function useMutation(expectedActorId?: string) {
   const { t } = useLocale()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<MessageKey | ''>('')
   const running = useRef(false)
   const retry = useRef<{ key: string; id: string } | null>(null)
-  async function post<T>(action: string, payload: Record<string, unknown>, requestId?: string) {
+  async function post<T>(action: string, payload: Record<string, unknown>, requestId?: string, pin?: string) {
     if (running.current) return
     const key = JSON.stringify({ action, payload })
     if (retry.current?.key !== key) retry.current = { key, id: requestId ?? crypto.randomUUID() }
@@ -34,7 +34,7 @@ export function useMutation() {
     setBusy(true)
     setError('')
     try {
-      const result = await invoke<T>(action, payload, requestId ?? retry.current.id)
+      const result = await invoke<T>(action, payload, requestId ?? retry.current.id, undefined, expectedActorId, pin)
       retry.current = null
       return result
     } catch (reason) {
@@ -44,5 +44,5 @@ export function useMutation() {
       setBusy(false)
     }
   }
-  return { post, busy, error: error && t(error) }
+  return { post, busy, error: error && t(error), clearError: () => setError('') }
 }

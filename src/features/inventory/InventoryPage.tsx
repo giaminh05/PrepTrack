@@ -5,21 +5,23 @@ import { sumQuantities } from '../../data/values'
 import { useLocale } from '../../locale'
 import { appRoute } from '../../navigation'
 
-export default function InventoryPage({ inventory, refresh, workingStore, workStores }: {
+export default function InventoryPage({ inventory, refresh, workingStore, workStores, stationStoreId, manager }: {
   inventory: Inventory
   refresh: () => void
   workingStore?: Store
   workStores: Store[]
+  stationStoreId?: string
+  manager?: boolean
 }) {
   const { t, time, amount, date, category: categoryName } = useLocale()
   const requestedStore = new URLSearchParams(location.search).get('store')
-  const [storeId, setStoreId] = useState(() => inventory.stores.find(store => store.id === requestedStore)?.id ?? 'combined')
+  const [storeId, setStoreId] = useState(() => inventory.stores.find(store => store.id === requestedStore)?.id ?? stationStoreId ?? 'combined')
   const [query, setQuery] = useState('')
   const [onlyLow, setOnlyLow] = useState(false)
   const search = query.trim().toLocaleLowerCase()
   const scope = inventory.stores.find(store => store.id === storeId)
   const countStore = workStores.find(store => store.id === storeId) ?? workingStore
-  const canPrep = workStores.some(store => store.id === 'norcross')
+  const prepStore = workingStore && workStores.find(store => store.id === workingStore.id)
   const lowByItem = new Map<string, string[]>()
 
   for (const flag of inventory.lowFlags ?? []) {
@@ -60,7 +62,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
         </div>
       </div>}
       <div className="quick-actions">
-        {canPrep && <a className="quick-action" data-app-link href={appRoute('prep', { store: 'norcross' })}>
+        {prepStore && <a className="quick-action" data-app-link href={appRoute('prep', { store: prepStore.id })}>
           <span className="quick-icon"><Icon name="prep" /></span>
           <span><strong>{t('prep')}</strong><small>{t('prepShortcut')}</small></span>
           <Icon name="right" className="icon shortcut-arrow" />
@@ -72,6 +74,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
         </a>
       </div>
     </section>
+    {manager && <div><a className="button secondary" data-app-link href={appRoute('staff')}>{t('staffSettings')}</a></div>}
 
     <section className="stock-browser" aria-label={t('inventory')}>
       <div className="stock-tools">

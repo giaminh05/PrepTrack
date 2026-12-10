@@ -17,6 +17,7 @@ const CountPage = lazy(() => import('./features/count/CountPage'))
 const PrepPage = lazy(() => import('./features/prep/PrepPage'))
 const TransferPage = lazy(() => import('./features/transfer/TransferPage'))
 const AlertsPage = lazy(() => import('./features/alerts/AlertsPage'))
+const StaffPage = lazy(() => import('./features/staff/StaffPage'))
 const stockRefreshInterval = 30_000
 
 function Brand({ className = '' }: { className?: string }) {
@@ -164,15 +165,17 @@ export default function App() {
   }, [currentId, revision])
 
   const activeData = currentId && data?.context.actor.id === currentId ? data : null
+  const actor = activeData?.context.actor
+  const pinnedStore = actor?.stationStoreId
   const allowedStores = activeData?.inventory.stores.filter(store => activeData.context.actor.stores.includes(store.id)) ?? []
   const savedStore = currentId ? localStorage.getItem('preptrack:store:' + currentId) : null
   const route = new URLSearchParams(search)
   const requestedStore = route.get('store')
   const itemFilter = route.get('item') ?? ''
-  const store = allowedStores.find(entry => entry.id === requestedStore)
+  const store = allowedStores.find(entry => entry.id === (pinnedStore ?? requestedStore))
     ?? allowedStores.find(entry => entry.id === savedStore) ?? allowedStores[0]
 
-  const storeSelector = store && <label className="store-selector">
+  const storeSelector = store && !pinnedStore && <label className="store-selector">
     <span><Icon name="pin" />{t('store')}</span>
     <select aria-label={t('store')} value={store.id} onChange={event => {
       const next = event.target.value
@@ -192,13 +195,16 @@ export default function App() {
     <header className="topbar">
       <div className="topbar-inner">
         <Brand className="mobile-brand" />
-        {currentId && <span className="timezone-chip"><Icon name="time" />{t('georgiaTime')}</span>}
+        {currentId && <span className="timezone-chip">
+          {pinnedStore && actor && <strong className="station-name" title={t('storePhone', { store: actor.name })}>{actor.name}</strong>}
+          <Icon name="time" />{t('georgiaTime')}
+        </span>}
         <div className="language-picker" role="group" aria-label={t('language')}>
           <button type="button" lang="vi" aria-label="Tiếng Việt" aria-pressed={language === 'vi'} onClick={() => setLanguage('vi')}>VI</button>
           <button type="button" lang="en" aria-label="English" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
         </div>
         {currentId ? <div className="account">
-          {activeData && <span className="account-name" title={activeData.context.actor.name}>{activeData.context.actor.name}</span>}
+          {actor && !pinnedStore && <span className="account-name" title={actor.name}>{actor.name}</span>}
           <button type="button" className="icon-button" aria-label={t('signOut')} title={t('signOut')} onClick={() => {
             void disableDevicePush(currentId).catch(() => undefined).then(() => authClient?.auth.signOut({ scope: 'local' })).then(result => {
               const failure = result?.error
@@ -209,8 +215,8 @@ export default function App() {
         </div> : null}
       </div>
     </header>
-    <nav className="navigation" aria-label={t('navigation')}>
-      {views.map(item => <a key={item.id} data-app-link href={appRoute(item.id, {
+    <nav className={'navigation' + (pinnedStore ? ' station-navigation' : '')} aria-label={t('navigation')}>
+      {views.filter(item => item.id !== 'alerts' || actor?.role === 'manager' || !actor).map(item => <a key={item.id} data-app-link href={appRoute(item.id, {
         store: item.id === 'count' || item.id === 'prep' ? store?.id : undefined,
       })} aria-current={item.id === view ? 'page' : undefined}>
           <Icon name={item.id} /><span>{t(item.id)}</span>
@@ -225,12 +231,15 @@ export default function App() {
         {activeData && <>
           {store && view === 'prep' && <div className="store-controls">{storeSelector}</div>}
           <Suspense fallback={<p className="panel" role="status">{t('opening')}</p>}>
-            {view === 'inventory' ? <InventoryPage key={search} inventory={activeData.inventory} refresh={refresh} workStores={allowedStores} workingStore={store} />
+            {view === 'inventory' ? <InventoryPage key={search} inventory={activeData.inventory} refresh={refresh}
+              workStores={allowedStores} workingStore={store} stationStoreId={pinnedStore} manager={actor?.role === 'manager'} />
               : view === 'count' && store ? <CountPage key={currentId + ':' + store.id + ':' + itemFilter} actor={activeData.context.actor} store={store}
                 inventory={activeData.inventory} refresh={refresh} storeSelector={storeSelector} initialFilter={itemFilter} />
               : view === 'prep' && store ? <PrepPage key={currentId + ':' + store.id} context={activeData.context} store={store} inventory={activeData.inventory} refresh={refresh} />
               : view === 'transfer' ? <TransferPage key={currentId} context={activeData.context} inventory={activeData.inventory} refresh={refresh} />
-              : <AlertsPage key={currentId} actor={activeData.context.actor} inventory={activeData.inventory} />}
+              : actor?.role !== 'manager' ? <p className="panel">{t('permissionError')}</p>
+              : view === 'staff' ? <StaffPage key={actor.id} managerId={actor.id} refresh={refresh} />
+              : <AlertsPage key={currentId} actor={actor} inventory={activeData.inventory} />}
           </Suspense>
         </>}
     </main>
