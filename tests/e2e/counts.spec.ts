@@ -11,7 +11,7 @@ test('an explicit zero survives connectivity loss and is sent as a counted line'
     return undefined
   })
   await login(page)
-  await page.getByRole('link', { name: 'Kiểm kê' }).click()
+  await page.getByRole('link', { name: 'Kiểm kê', exact: true }).click()
   await expect(page.getByLabel('Classic Milk Tea số lượng')).toBeVisible()
   await context.setOffline(true)
   await page.getByLabel('Classic Milk Tea số lượng').fill('0')

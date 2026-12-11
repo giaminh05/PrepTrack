@@ -12,7 +12,7 @@ test('switches languages without losing the count draft and shows Georgia time',
   await installFixture(page, command => command.action === 'read_inventory'
     ? { ...fixtureInventory, stock: [stock] } : undefined)
   await login(page)
-  await page.getByRole('link', { name: 'Kiểm kê' }).click()
+  await page.getByRole('link', { name: 'Kiểm kê', exact: true }).click()
   await page.getByLabel('Classic Milk Tea số lượng').fill('0')
   await expect(page.getByText('Đã lưu bản nháp trên thiết bị')).toBeVisible()
 
@@ -53,7 +53,7 @@ test('a Georgia midnight refresh preserves the prior count during a connection f
     return undefined
   })
   await login(page)
-  await page.getByRole('link', { name: 'Kiểm kê' }).click()
+  await page.getByRole('link', { name: 'Kiểm kê', exact: true }).click()
   await page.getByLabel('Classic Milk Tea số lượng').fill('0')
   await expect(page.getByText('Đã lưu bản nháp trên thiết bị')).toBeVisible()
 

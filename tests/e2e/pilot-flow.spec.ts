@@ -37,7 +37,7 @@ test('the browser records prep, delivery and stock in the same PostgreSQL databa
     })
     await login(page)
 
-    await page.getByRole('link', { name: 'Kiểm kê' }).click()
+    await page.getByRole('link', { name: 'Kiểm kê', exact: true }).click()
     await page.getByLabel('Chi nhánh thao tác').selectOption('duluth')
     await page.getByLabel('Tìm món').fill('Classic Milk Tea')
     await page.getByLabel('Classic Milk Tea số lượng').fill('1')
