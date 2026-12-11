@@ -37,7 +37,7 @@ The phone audit follow-up puts jar references first in the delivery picker and f
 - The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.
 - A read-only Supabase check returned one Free organization and one visible active project. Confirm creation rights and the intended Free project slot before provisioning. Plan private backup custody and an isolated restore trial before pilot release.
 - Local verification covered the mobile PWA, both Edge entry points and PostgreSQL transactions. An independent review of the first MVP head identified workflow and retry issues. Regression tests exercise the fixes, including concurrent delivery requests and a disposal retry after the browser loses its reply. See [MVP validation evidence](VALIDATION.md#preptrack-mvp-local-validation).
-- The current application review branch is `fix/preptrack-mobile-audit`. Check its GitHub PR for hosted CI. Real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
+- The current application review branch is `fix/preptrack-mobile-audit`. Follow hosted CI on [draft PR #3](https://github.com/giaminh05/PrepTrack/pull/3). Real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
 
 ## Resume checklist
 

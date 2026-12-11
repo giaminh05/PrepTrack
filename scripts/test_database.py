@@ -74,8 +74,11 @@ def main():
         if not args.container:
             run("docker", "run", "--rm", "-d", "--name", container, "-e",
                 "POSTGRES_HOST_AUTH_METHOD=trust", IMAGE, stdout=subprocess.DEVNULL)
+        # The image starts a socket-only server while it initializes the database.
+        # For a new container, wait for the final server's TCP listener.
+        probe_host = () if args.container else ("-h", "127.0.0.1")
         for attempt in range(30):
-            probe = subprocess.run(("docker", "exec", container, "pg_isready", "-U", "postgres"),
+            probe = subprocess.run(("docker", "exec", container, "pg_isready", "-U", "postgres", *probe_host),
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if probe.returncode == 0:
                 break
