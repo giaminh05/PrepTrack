@@ -60,4 +60,5 @@ export async function login(page: Page) {
   await page.getByLabel('Email').fill('fixture@example.test')
   await page.getByLabel('Mật khẩu').fill('fixture-password')
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
+  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor()
 }
