@@ -8,6 +8,21 @@ const inventory = {
   lowFlags: [{ itemId: 'classic-milk-tea', scope: 'duluth' }],
 }
 
+test('all inventory scopes share one row at 320 pixels with phone-sized controls', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await installFixture(page, command => command.action === 'read_inventory' ? inventory : undefined)
+  await login(page)
+  const scopes = page.locator('.stock-scope button')
+  await expect(scopes).toHaveCount(3)
+  await page.getByRole('button', { name: 'English', exact: true }).click()
+  const buttons = await scopes.evaluateAll(elements => elements.map(element => {
+    const { top, width, height } = element.getBoundingClientRect()
+    return { top, width, height }
+  }))
+  expect(new Set(buttons.map(button => button.top)).size).toBe(1)
+  expect(buttons.every(button => button.width >= 44 && button.height >= 44)).toBe(true)
+})
+
 test('low stock can be isolated and a count opens directly at the selected store', async ({ page }) => {
   await installFixture(page, command => command.action === 'read_inventory' ? inventory : undefined)
   await login(page)

@@ -52,13 +52,16 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
   }
 
   const rowsByItem = new Map<string, Inventory['stock']>()
-  const countedAt: string[] = []
+  const countedAtByStore = new Map<string, string>()
   for (const row of inventory.stock) {
     if (storeId !== 'combined' && row.storeId !== storeId) continue
     const rows = rowsByItem.get(row.itemId) ?? []
     rows.push(row)
     rowsByItem.set(row.itemId, rows)
-    if (row.countedAt) countedAt.push(row.countedAt)
+    const previousCount = countedAtByStore.get(row.storeId)
+    if (row.countedAt && (!previousCount || Date.parse(row.countedAt) > Date.parse(previousCount))) {
+      countedAtByStore.set(row.storeId, row.countedAt)
+    }
   }
 
   const lowProducts = new Set(inventory.items.filter(item => lowByItem.has(item.id)).map(item => item.productId ?? item.id))
@@ -71,8 +74,11 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
     variants.push(item)
     products.set(id, variants)
   }
-  const lastCountedAt = countedAt.sort().at(-1)
   const storeName = (id: string) => inventory.stores.find(store => store.id === id)?.name ?? id
+  const countStatus = (id: string) => {
+    const countedAt = countedAtByStore.get(id)
+    return countedAt ? t('lastCount', { when: time(countedAt) }) : t('notCounted')
+  }
 
   return <>
     <PageHeading title={t('inventory')}
@@ -99,10 +105,19 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
               onChange={event => setQuery(event.target.value)} />
           </label>
           <button type="button" className="filter-toggle" aria-label={t('onlyLowStock')} aria-pressed={onlyLow}
-            onClick={() => setOnlyLow(!onlyLow)}><Icon name="warning" />{t('lowItems', { number: lowProducts.size })}</button>
+            aria-description={t('lowItems', { number: lowProducts.size })} onClick={() => setOnlyLow(!onlyLow)}>
+            <Icon name="warning" />
+            <span className="stock-low-full">{t('lowItems', { number: lowProducts.size })}</span>
+            <span className="stock-low-short">{t('low')} {lowProducts.size}</span>
+          </button>
         </div>
         <div className="stock-footer">
-          <p className="stock-meta"><Icon name="history" />{lastCountedAt ? t('lastCount', { when: time(lastCountedAt) }) : t('notCounted')}</p>
+          <div className="stock-meta"><Icon name="history" />
+            <div className="stock-count-times">
+              {scope ? <span>{countStatus(scope.id)}</span>
+                : inventory.stores.map(store => <span key={store.id}>{store.name} · {countStatus(store.id)}</span>)}
+            </div>
+          </div>
           {countStore && <a className="button text-button stock-count-link" data-app-link href={appRoute('count', { store: countStore.id })}>
             {t('countAt', { store: countStore.name })}
           </a>}

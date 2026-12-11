@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { duluthPhone, installFixture, login, person } from './fixture'
+import type { StockRow } from '../../supabase/functions/_shared/contracts'
+import { duluthPhone, fixtureInventory, installFixture, login, person } from './fixture'
 
 test('courier records the actual quantity on the assigned trip', async ({ page }) => {
   let delivered = false
@@ -55,4 +56,37 @@ test('the store phone identifies identical jars by their printed references', as
     { lineId: 'H2', quantity: { value: '0', unitId: 'L' } },
     { lineId: 'H1', quantity: { value: '3', unitId: 'L' } },
   ] })
+})
+
+test('the delivery picker starts with the printed jar reference on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const stock: StockRow[] = ['H1', 'H2'].map(jarRef => ({
+    id: 'stock-' + jarRef, storeId: 'norcross', areaId: 'norcross-back', itemId: 'classic-milk-tea',
+    jarId: 'jar-' + jarRef, quantity: '3', usable: '3', reserved: '0', revision: 1, countedAt: null,
+    label: {
+      id: 'jar-' + jarRef, jarRef, itemId: 'classic-milk-tea', itemName: 'Classic Milk Tea',
+      makerName: 'Quỳnh Anh', quantity: { value: '3', unitId: 'L' },
+      preparedOn: '2026-12-08', useBy: '2026-12-15', needsReview: false,
+    },
+  }))
+  let submitted: unknown
+  await installFixture(page, command => {
+    if (command.action === 'read_inventory') return { ...fixtureInventory, stock }
+    if (command.action === 'create_trip') {
+      submitted = command.payload
+      return { id: 'created-trip' }
+    }
+    return undefined
+  })
+  await login(page)
+  await page.getByRole('button', { name: 'English', exact: true }).click()
+  await page.getByRole('link', { name: 'Deliveries' }).click()
+  await page.getByText('Create a Norcross → Duluth delivery', { exact: true }).click()
+  const picker = page.getByRole('combobox', { name: 'Stock at Norcross' })
+  await expect(picker.locator('option')).toHaveText([/^H1 · Classic Milk Tea/, /^H2 · Classic Milk Tea/])
+  await picker.selectOption('stock-H2')
+  await page.getByLabel('Planned delivery amount (L)', { exact: true }).fill('3')
+  await page.getByRole('button', { name: 'Save delivery' }).click()
+  await expect(page.getByText('Delivery created.')).toBeVisible()
+  expect(submitted).toMatchObject({ lines: [{ stockId: 'stock-H2', quantity: { value: '3', unitId: 'L' } }] })
 })
