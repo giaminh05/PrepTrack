@@ -27,7 +27,7 @@ test('switches languages without losing the count draft and shows Georgia time',
   await page.getByRole('link', { name: 'Inventory', exact: true }).click()
   const norcross = page.getByRole('button', { name: 'View Norcross stock' })
   await norcross.click()
-  const lastCount = page.getByText(/^Last counted /)
+  const lastCount = page.getByText(/^Stock last counted /)
   await expect(lastCount).toContainText('12/8/26')
   await expect(lastCount).toContainText('11:59 PM EST')
   await expect(page.getByText('Georgia time (ET)', { exact: true })).toBeVisible()

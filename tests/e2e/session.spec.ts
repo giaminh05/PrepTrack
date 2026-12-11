@@ -37,17 +37,17 @@ test('the manager can view either store and the combined inventory', async ({ pa
 })
 
 test('combined inventory identifies the latest count separately for each store', async ({ page }) => {
-  const stock = twoStores.stock.map(row => ({
+  const stock = [...twoStores.stock.map(row => ({
     ...row, countedAt: row.storeId === 'norcross' ? '2026-12-08T18:00:00Z' : null,
-  }))
+  })), { ...twoStores.stock[0], id: 'norcross-older', areaId: 'norcross-front', countedAt: '2026-12-08T12:00:00Z' }]
   await installFixture(page, command => command.action === 'read_inventory' ? { ...twoStores, stock } : undefined)
   await login(page)
   await page.getByRole('button', { name: 'English', exact: true }).click()
   const timestamps = page.locator('.stock-meta')
-  await expect(timestamps).toContainText('Norcross · Last counted')
-  await expect(timestamps).toContainText('Duluth · No count yet')
+  await expect(timestamps).toContainText('Norcross · Stock last counted 12/8/26, 1:00 PM EST')
+  await expect(timestamps).toContainText('Duluth · No count on current stock')
   await page.getByRole('button', { name: 'View Duluth stock' }).click()
-  await expect(timestamps).toHaveText('No count yet')
+  await expect(timestamps).toHaveText('No count on current stock')
 })
 
 test('switching the prep store resets the form and keeps focus on the store selector', async ({ page }) => {
