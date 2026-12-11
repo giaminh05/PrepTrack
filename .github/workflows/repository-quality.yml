@@ -16,7 +16,7 @@ concurrency:
 jobs:
   repository-quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,3 +28,30 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Validate repository
         run: python3 scripts/check_repository.py
+      - name: Set up PWA runtime
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check app and build static assets
+        run: npm run check:app
+      - name: Audit resolved dependencies
+        run: npm audit --audit-level=high
+      - name: Set up Edge type checker
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.6
+      - name: Check isolated Edge handlers
+        run: |
+          preptrack_edge_dir=$(mktemp -d)
+          cp -a supabase/functions/. "$preptrack_edge_dir/"
+          cd "$preptrack_edge_dir"
+          deno check --no-lock --node-modules-dir=none inventory/index.ts push-worker/index.ts
+      - name: Test database transactions and authorization
+        run: python3 scripts/test_database.py
+      - name: Install Chromium
+        run: npm exec -- playwright install --with-deps chromium
+      - name: Test mobile PWA
+        run: npm run test:e2e

@@ -1,0 +1,23 @@
+#print-output { display: none; }
+.label-dialog-content { display: grid; gap: .75rem; }
+.label-preview-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem .75rem; }
+.label-pagination { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+.label-preview { position: relative; border: 1px solid #333; background: white; }
+.label-artwork { display: block; width: 100%; aspect-ratio: 9 / 5; }
+.label-transcript { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.jar-label { color: #111; background: white; padding: .55rem; border: 1px solid #333; display: grid; gap: .2rem; font-family: Arial, sans-serif; line-height: 1.12; overflow-wrap: anywhere; }
+.label-preview .jar-label { border: 0; }
+.label-meta, .label-dates { display: flex; justify-content: space-between; gap: .35em; }
+.label-item { font-size: 1.15em; }
+.label-dates { border-top: 1px solid #333; padding-top: .22em; }
+.label-dates b { font-variant-numeric: tabular-nums; }
+@page { size: 2.25in 1.25in; margin: 0; }
+@media print {
+  html, body { margin: 0; padding: 0; background: white; }
+  body > :not(#print-output) { display: none !important; }
+  #print-output { display: block; width: 2.25in; height: 1.25in; overflow: hidden; }
+  #print-output .jar-label { border: 0; padding: 1.5mm 2mm; gap: .65mm; font-size: 7.8pt; line-height: 1.04; }
+  #print-output .label-item { font-size: 10pt; }
+  #print-output .label-meta { font-size: 8.2pt; }
+  #print-output .label-dates { padding-top: .65mm; }
+}
