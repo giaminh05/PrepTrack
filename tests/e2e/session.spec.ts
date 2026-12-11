@@ -98,3 +98,15 @@ test('inventory distinguishes expired and held stock from quantities still usabl
   await expect(row).toContainText('Usable 0 L')
   await expect(row).toContainText('2 L on hold')
 })
+
+test('signing out clears restricted views and permission notices link back to inventory', async ({ page }) => {
+  await installFixture(page, undefined, duluthPhone)
+  await login(page)
+  await page.goto('/?view=staff')
+  await expect(page.getByText('Tài khoản chưa có quyền thực hiện thao tác này.')).toBeVisible()
+  await page.getByRole('main').getByRole('link', { name: 'Tồn kho', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Tồn kho', exact: true })).toBeVisible()
+  await page.goto('/?view=staff')
+  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+})

@@ -104,8 +104,9 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
             <input type="search" aria-label={t('search')} placeholder={t('search')} value={query}
               onChange={event => setQuery(event.target.value)} />
           </label>
-          <button type="button" className="filter-toggle" aria-label={t('onlyLowStock')} aria-pressed={onlyLow}
-            aria-description={t('lowItems', { number: lowProducts.size })} onClick={() => setOnlyLow(!onlyLow)}>
+          <button type="button" className="filter-toggle"
+            aria-label={t('lowItems', { number: lowProducts.size }) + ' · ' + t('onlyLowStock')}
+            aria-pressed={onlyLow} onClick={() => setOnlyLow(!onlyLow)}>
             <Icon name="warning" />
             <span className="stock-low-full">{t('lowItems', { number: lowProducts.size })}</span>
             <span className="stock-low-short">{t('low')} {lowProducts.size}</span>

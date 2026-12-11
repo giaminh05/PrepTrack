@@ -202,6 +202,7 @@ const messages = {
   pushKeys: ['Thiết bị chưa cung cấp được khóa nhận thông báo.', 'The device could not provide its notification keys.'],
   pushSessionChanged: ['Phiên đăng nhập đã thay đổi. Hãy bật thông báo lại.', 'Your session changed. Enable notifications again.'],
   threshold: ['Ngưỡng sắp hết', 'Low-stock threshold'],
+  configuredThresholds: ['Ngưỡng đang áp dụng', 'Configured thresholds'],
   scope: ['Phạm vi', 'Scope'],
   saveThreshold: ['Lưu ngưỡng', 'Save threshold'],
   thresholdSaved: ['Đã lưu ngưỡng.', 'Threshold saved.'],

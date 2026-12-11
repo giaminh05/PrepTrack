@@ -100,6 +100,17 @@ function ManagerAlerts({ actor, inventory }: { actor: Actor; inventory: Inventor
       <button disabled={busy || !item}>{t('saveThreshold')}</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
+    {data.value && data.value.rules.length > 0 && <section className="threshold-list">
+      <h2>{t('configuredThresholds')}</h2>
+      <ul>
+        {data.value.rules.map(rule => <li key={rule.itemId + ':' + rule.scope}>
+          <button type="button" className="secondary threshold-rule" onClick={() => { setItemId(rule.itemId); setScope(rule.scope) }}>
+            <span>{rule.itemName} · {scopeName(rule.scope)}</span>
+            <strong>{amount(rule.amount, rule.unit)}</strong>
+          </button>
+        </li>)}
+      </ul>
+    </section>}
     </details>
     <section className="stack"><h2>{t('jarActions')}</h2>
       {data.value && jarActivity.length === 0 && <p className="muted">{t('noJarActions')}</p>}
