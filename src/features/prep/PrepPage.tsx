@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import type { Inventory, JarLabel as Label, StockRow, Store, UserContext } from '../../../supabase/functions/_shared/contracts'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
@@ -82,9 +82,9 @@ function BatchForm({ inventory, store, context, done }: {
   </>
 }
 
-function JarAction({ row, store, unit, manager, disabled, submit }: {
+function JarAction({ row, store, unit, manager, disabled, submit, lead }: {
   row: StockRow; store: Store; unit: string; manager: boolean; disabled: boolean
-  submit: (change: JarChange) => void
+  submit: (change: JarChange) => void; lead?: ReactNode
 }) {
   const { t, unit: unitName } = useLocale()
   const label = row.label!
@@ -93,7 +93,7 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
   const [preparedOn, setPreparedOn] = useState(label.preparedOn ?? '')
   const [useBy, setUseBy] = useState(label.useBy ?? '')
   const hasResolution = label.needsReview && manager
-  if (!expired && !hasResolution) return null
+  if (!expired && !hasResolution) return lead ? <div className="button-row">{lead}</div> : null
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
@@ -112,6 +112,7 @@ function JarAction({ row, store, unit, manager, disabled, submit }: {
   }
   return <>
     <div className="button-row">
+      {lead}
       {expired && <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('dispose')}>{t('jarDiscarded')}</button>}
       {hasResolution && <>
         <button className="secondary" type="button" disabled={disabled} onClick={() => setMode('verify')}>{t('verifyLabel')}</button>
@@ -168,11 +169,11 @@ export default function PrepPage({ context, inventory, store, refresh }: {
             <div className="item-title"><div><h3>{tag.itemName}</h3><span className="jar-reference">{tag.jarRef}</span></div>
               <span className={'status' + (status !== 'withinDate' ? ' status-warn' : '')}>{t(status)}</span></div>
             <p>{amount(row.quantity, item.unit)} <span className="muted">· {t('useBy')} {date(tag.useBy)}</span></p>
-            <div className="button-row"><button className="secondary" onClick={() => setPreview({ jars: [tag], index: 0 })}>
-              <Icon name="print" />{t('viewLabel')}
-            </button></div>
             <JarAction row={row} store={store} unit={item.unit} manager={manager}
-              disabled={jarChange.busy || pending !== null} submit={submitChange} />
+              disabled={jarChange.busy || pending !== null} submit={submitChange}
+              lead={<button className="secondary" type="button" onClick={() => setPreview({ jars: [tag], index: 0 })}>
+                <Icon name="print" />{t('viewLabel')}
+              </button>} />
           </article>
         })}
       </section>

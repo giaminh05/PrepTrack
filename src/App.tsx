@@ -196,10 +196,11 @@ export default function App() {
     <header className="topbar">
       <div className="topbar-inner">
         <Brand className="mobile-brand" />
-        {currentId && <span className="timezone-chip">
-          {pinnedStore && actor && <strong className="station-name" title={t('storePhone', { store: actor.name })}>{actor.name}</strong>}
-          <Icon name="time" />{t('georgiaTime')}
-        </span>}
+        {currentId && <div className="topbar-meta">
+          {actor && <strong className={pinnedStore ? 'station-name' : 'station-name mobile-actor'}
+            title={pinnedStore ? t('storePhone', { store: actor.name }) : actor.name}>{actor.name}</strong>}
+          <span className="timezone-chip"><Icon name="time" />{t('georgiaTime')}</span>
+        </div>}
         <div className="language-picker" role="group" aria-label={t('language')}>
           <button type="button" lang="vi" aria-label="Tiếng Việt" aria-pressed={language === 'vi'} onClick={() => setLanguage('vi')}>VI</button>
           <button type="button" lang="en" aria-label="English" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
@@ -210,7 +211,11 @@ export default function App() {
             void disableDevicePush(currentId).catch(() => undefined).then(() => authClient?.auth.signOut({ scope: 'local' })).then(result => {
               const failure = result?.error
               if (failure) setError('signOutFailed')
-              else { setData(null); setError('') }
+              else {
+                setData(null)
+                setError('')
+                if (location.search) { history.replaceState(null, '', '/'); setSearch('') }
+              }
             })
           }}><Icon name="exit" /></button>
         </div> : null}
@@ -241,7 +246,10 @@ export default function App() {
                   inventory={activeData.inventory} refresh={refresh} />
               </>
               : view === 'transfer' ? <TransferPage key={currentId} context={activeData.context} inventory={activeData.inventory} refresh={refresh} />
-              : actor?.role !== 'manager' ? <p className="panel">{t('permissionError')}</p>
+              : actor?.role !== 'manager' ? <div className="panel">
+                <p>{t('permissionError')}</p>
+                <div><a className="button secondary" data-app-link href={appRoute('inventory')}>{t('inventory')}</a></div>
+              </div>
               : view === 'staff' ? <StaffPage key={actor.id} managerId={actor.id} refresh={refresh} />
               : <AlertsPage key={currentId} actor={actor} inventory={activeData.inventory} />}
           </Suspense>

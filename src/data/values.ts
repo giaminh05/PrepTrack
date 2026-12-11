@@ -10,7 +10,10 @@ const dateTimeOptions = {
   hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 } as const
 const dateTimes = {
-  vi: new Intl.DateTimeFormat('vi-VN', dateTimeOptions),
+  vi: new Intl.DateTimeFormat('vi-VN', {
+    timeZone: georgiaZone, year: '2-digit', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  }),
   en: new Intl.DateTimeFormat('en-US', dateTimeOptions),
 }
 
