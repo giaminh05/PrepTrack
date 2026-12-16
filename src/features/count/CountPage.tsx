@@ -9,7 +9,7 @@ import { useNewJarFocus } from '../../components/useNewJarFocus'
 import { useMutation } from '../../data/useWorkflow'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
-import { asObservation, countQuantityPattern, initialLines, newLine, restoreCountDraft, validCountQuantity } from './countContract'
+import { asObservation, countQuantityPattern, findZeroStockBin, initialLines, newLine, restoreCountDraft, validCountQuantity } from './countContract'
 import type { CountDraft, DraftLine } from './countContract'
 import { loadDraft, saveDraft } from './draftStore'
 import SubmittedCounts from './SubmittedCounts'
@@ -19,9 +19,9 @@ const quantityId = (key: string) => 'count-quantity-' + key
 const slotKey = (itemId: string, areaId: string) => itemId + ':' + areaId
 const isRecorded = (line: DraftLine) => validCountQuantity(line.quantity)
 
-function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highlight, unitPicker, areaDisabled, onAreaChange, edit, remove }: {
+function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highlight, bookAmount, onMarkZero, unitPicker, areaDisabled, onAreaChange, edit, remove }: {
   line: DraftLine; item: Item; areas: Area[]; jarName: string; multiple: boolean
-  busy: boolean; invalid: boolean; highlight: boolean; unitPicker?: ReactNode
+  busy: boolean; invalid: boolean; highlight: boolean; bookAmount?: string; onMarkZero?: () => void; unitPicker?: ReactNode
   areaDisabled?: (areaId: string) => boolean
   onAreaChange?: (areaId: string) => void
   edit: (patch: Partial<DraftLine>) => void
@@ -69,6 +69,12 @@ function CountLine({ line, item, areas, jarName, multiple, busy, invalid, highli
         <Icon name="close" />
       </button>}
     </div>
+    {bookAmount && <div className="count-stock-hint">
+      <small>{t('countBookHint', { amount: bookAmount })}</small>
+      {onMarkZero && line.quantity.trim() !== '0' && <button type="button" className="secondary count-mark-zero"
+        aria-label={t('countMarkZeroNamed', { item: qualifier ? `${item.name} · ${qualifier}` : item.name })}
+        disabled={busy} onClick={onMarkZero}>{t('countMarkZero')}</button>}
+    </div>}
     {invalid && <small id={inputId + '-help'} className="error" role="alert">{t('countQuantityFormat')}</small>}
     {item.prep && !line.jarId && Number(line.quantity.replace(',', '.')) > 0 && <div className="form-grid count-dates">
       <DateField label={t('preparedOn')} value={line.preparedOn} disabled={busy}
@@ -107,6 +113,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     [editing, initial, inventory, store])
   const areas = inventory.areas.filter(area => area.storeId === store.id)
   const itemById = new Map(inventory.items.map(item => [item.id, item]))
+  const stockById = new Map(inventory.stock.map(row => [row.id, row]))
 
   useEffect(() => {
     let current = true
@@ -153,11 +160,26 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     setLines(draft.lines.map(row => row.key === line.key
       ? { ...row, ...patch, observedAt: new Date().toISOString() } : row))
   }
-  function addLine(item: Item, areaId: string) {
-    const line = newLine(item.id, areaId, item.unit)
-    const lines = [...draft.lines]
-    const position = lines.map(existing => existing.itemId).lastIndexOf(item.id) + 1
-    lines.splice(position, 0, line)
+  function addLine(item: Item, areaId: string, visibleKeys?: Set<string>) {
+    const productId = item.productId ?? item.id
+    const placeholder = visibleKeys && draft.lines.find(other =>
+      other.itemId === item.id && !visibleKeys.has(other.key) && !other.stockId && !other.quantity.trim())
+    const line: DraftLine = placeholder
+      ? { ...placeholder, areaId, unitId: item.unit, observedAt: new Date().toISOString() }
+      : newLine(item.id, areaId, item.unit)
+    const lines = placeholder ? draft.lines.filter(row => row.key !== placeholder.key) : [...draft.lines]
+    let position = lines.length - 1
+    while (position >= 0) {
+      const existing = itemById.get(lines[position].itemId)
+      if ((existing?.productId ?? lines[position].itemId) === productId) break
+      position--
+    }
+    lines.splice(position + 1, 0, line)
+    const keepVisible = visibleKeys
+      ? draft.lines.filter(row => (itemById.get(row.itemId)?.productId ?? row.itemId) === productId && visibleKeys.has(row.key))
+        .map(row => row.key)
+      : []
+    activateKeys([...keepVisible, line.key])
     setLines(lines)
     if (areaFilter && areaFilter !== areaId) setAreaFilter('')
     revealJar(quantityId(line.key))
@@ -231,8 +253,21 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
     else void sendCount()
   }
   async function sendCount(pin?: string) {
+    const seenUncounted = new Set<string>()
+    const payloadLines = draft.lines.filter(line => {
+      if (line.stockId || line.jarId || line.quantity.trim()) return true
+      const axis = slotKey(line.itemId, line.areaId)
+      if (seenUncounted.has(axis)) return false
+      seenUncounted.add(axis)
+      return true
+    })
     const result = await post('submit_count', {
-      storeId: store.id, businessDate: draft.businessDate, lines: draft.lines.map(asObservation),
+      storeId: store.id, businessDate: draft.businessDate, lines: payloadLines.map(line => {
+        const observation = asObservation(line)
+        if (line.stockId || !line.quantity.trim() || itemById.get(line.itemId)?.prep) return observation
+        const zeroBin = findZeroStockBin(inventory, store.id, line)
+        return zeroBin ? { ...observation, stockId: zeroBin.id, basisRevision: zeroBin.revision } : observation
+      }),
     }, draft.id, pin)
     if (result) {
       setPinOpen(false)
@@ -392,7 +427,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
                       onChange={event => {
                         const target = packages.find(option => option.id === event.target.value)
                         if (!target) return
-                        const nextArea = !occupiedOther.has(slotKey(target.id, line.areaId))
+                        const nextArea = variant.prep || !occupiedOther.has(slotKey(target.id, line.areaId))
                           ? line.areaId
                           : areas.find(area => !occupiedOther.has(slotKey(target.id, area.id)))?.id
                         if (!nextArea) return
@@ -400,14 +435,18 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
                         requestAnimationFrame(() => document.getElementById('count-package-' + line.key)?.focus())
                       }}>
                       {packages.map(option => <option key={option.id} value={option.id}
-                        disabled={option.id !== line.itemId && !areas.some(area => !occupiedOther.has(slotKey(option.id, area.id)))}>
+                        disabled={!variant.prep && option.id !== line.itemId && !areas.some(area => !occupiedOther.has(slotKey(option.id, area.id)))}>
                         {unit(option.unit)}
                       </option>)}
                     </select>
                   </label> : null
+                  const stockRow = line.stockId ? stockById.get(line.stockId) : undefined
+                  const hasPositiveBook = Boolean(stockRow && Number(stockRow.quantity) > 0)
                   return <CountLine key={line.key} line={line} item={variant} areas={areas}
                     jarName={line.jarRef ?? t('jarNumber', { number })} multiple={productMultiple}
                     busy={busy} invalid={invalidLine?.key === line.key} highlight={newJarInput === quantityId(line.key)}
+                    bookAmount={hasPositiveBook && stockRow ? amount(stockRow.quantity, variant.unit) : undefined}
+                    onMarkZero={hasPositiveBook ? () => edit(line, { quantity: '0' }) : undefined}
                     unitPicker={packagePicker}
                     areaDisabled={variant.prep ? undefined : areaId => areaId !== line.areaId
                       && !variants.some(option => !occupiedOther.has(slotKey(option.id, areaId)))}
@@ -419,10 +458,8 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
                       reassignLine(line, target, nextAreaId, visibleLineKeys)
                     }}
                     edit={patch => edit(line, patch)}
-                    remove={variant.prep
-                      ? (!line.stockId && (itemLineCounts.get(variant.id) ?? 0) > 1
-                        ? () => removeAddedLine(line) : undefined)
-                      : (!line.stockId && productMultiple ? () => removeAddedLine(line) : undefined)} />
+                    remove={!line.stockId && (variant.prep ? (itemLineCounts.get(variant.id) ?? 0) > 1 || productMultiple : productMultiple)
+                      ? () => removeAddedLine(line) : undefined} />
                 })}
                 {!item.prep && nextSlot && <button type="button" className="text-button count-add-jar" disabled={busy}
                   onClick={() => addProductLine(productId, nextSlot.variant, nextSlot.area.id, visibleLineKeys)}>
@@ -431,7 +468,7 @@ export default function CountPage({ actor, inventory, store, refresh, storeSelec
                     : t('countAddLocation', { location: areaName(nextSlot.area.name) })}
                 </button>}
                 {item.prep && <button type="button" className="text-button count-add-jar" disabled={busy}
-                  onClick={() => addLine(item, rows[rows.length - 1].line.areaId)}>
+                  onClick={() => addLine(rows[rows.length - 1].item, rows[rows.length - 1].line.areaId, visibleLineKeys)}>
                   <Icon name="plus" />{t('addJar')}
                 </button>}
               </article>

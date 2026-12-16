@@ -148,3 +148,44 @@ test('a restored case count stays editable and submitting it leaves bags uncount
     { itemId: 'frozen-mango-case', state: 'counted', quantity: { value: '4', unitId: 'case' } },
   ])
 })
+
+test('hides zero-quantity packages on subsequent counts and reminds staff to zero positive book stock', async ({ page }) => {
+  const stock = [
+    { id: 'bag-zero', itemId: 'frozen-mango-bag', areaId: 'norcross-front', storeId: 'norcross',
+      quantity: '0', usable: '0', reserved: '0', revision: 3, jarId: null, label: null, countedAt: null },
+    { id: 'case-stock', itemId: 'frozen-mango-case', areaId: 'norcross-back', storeId: 'norcross',
+      quantity: '2', usable: '2', reserved: '0', revision: 1, jarId: null, label: null, countedAt: null },
+  ]
+  let observed: unknown
+  await installFixture(page, command => {
+    if (command.action === 'read_inventory') return { ...fixtureInventory, items: packs.slice(0, 2), stock }
+    if (command.action === 'submit_count') {
+      observed = command.payload.lines
+      return { id: 'zero-hint-check' }
+    }
+    return undefined
+  })
+  await login(page)
+  await page.goto('/?view=count&store=norcross')
+  const mango = page.locator('.count-item').filter({ has: page.getByRole('heading', { name: 'Mango', exact: true }) })
+  await expect(mango.locator('.count-line')).toHaveCount(1)
+  await expect(mango.getByLabel('Mango · thùng số lượng')).toBeVisible()
+  await expect(mango.getByText('Sổ: 2 thùng · nhập 0 nếu hết')).toBeVisible()
+
+  await mango.getByRole('button', { name: 'Đánh dấu hết (0) cho Mango · thùng' }).click()
+  await expect(mango.getByLabel('Mango · thùng số lượng')).toHaveValue('0')
+  await expect(mango.getByRole('button', { name: /Đánh dấu hết \(0\)/ })).toHaveCount(0)
+
+  await mango.getByRole('button', { name: 'Thêm đơn vị / vị trí', exact: true }).click()
+  const added = mango.locator('.count-line').nth(1)
+  await added.getByRole('combobox', { name: 'Đơn vị Mango', exact: true }).selectOption('frozen-mango-bag')
+  await added.getByRole('combobox', { name: 'Vị trí', exact: true }).selectOption('norcross-front')
+  await mango.getByLabel('Mango · bịch · Tủ trước số lượng').fill('3')
+
+  await page.getByRole('button', { name: 'Gửi kiểm kê', exact: true }).click()
+  await expect(page.getByText('Đã gửi phiếu kiểm kê.', { exact: true })).toBeVisible()
+  expect(observed).toMatchObject([
+    { itemId: 'frozen-mango-case', areaId: 'norcross-back', stockId: 'case-stock', basisRevision: 1, state: 'counted', quantity: { value: '0', unitId: 'case' } },
+    { itemId: 'frozen-mango-bag', areaId: 'norcross-front', stockId: 'bag-zero', basisRevision: 3, state: 'counted', quantity: { value: '3', unitId: 'bag' } },
+  ])
+})
