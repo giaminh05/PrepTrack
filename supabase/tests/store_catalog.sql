@@ -27,7 +27,15 @@ begin
     {"id":"frozen-mango-case","unit":"case"},{"id":"frozen-bananas-bag","unit":"bag"},
     {"id":"frozen-bananas-case","unit":"case"},{"id":"frozen-passion-fruit-bottle","unit":"bottle"},
     {"id":"frozen-kumquat-bottle","unit":"bottle"},{"id":"frozen-durian-box","unit":"box"},
-    {"id":"frozen-corn","unit":"each"}]';
+    {"id":"frozen-corn-bag","productId":"frozen-corn","unit":"bag"},
+    {"id":"frozen-corn-case","productId":"frozen-corn","unit":"case"},
+    {"id":"fresh-oranges","productId":"fresh-oranges","unit":"each"},
+    {"id":"fresh-oranges-bag","productId":"fresh-oranges","unit":"bag"},
+    {"id":"grass-jelly","productId":"grass-jelly","unit":"tray"},
+    {"id":"grass-jelly-container","productId":"grass-jelly","unit":"container"},
+    {"id":"herbal","unit":"L"},{"id":"matcha-base","unit":"L"},
+    {"id":"thach-trong","unit":"container"},{"id":"sauce-com","unit":"L"},{"id":"sauce-bap","unit":"L"}]';
+  assert not (result->'items' @> '[{"id":"kem-com"}]'), 'kem-com duplicate should be retired';
   result := public.preptrack_session_command(station,null,'read_count',jsonb_build_object('countId',report))->'value';
   assert result#>'{0,quantity}'=original->'quantity' and result#>>'{0,area}'='Khu chung';
 
@@ -68,6 +76,39 @@ begin
     '{"itemId":"frozen-mango-bag","scope":"norcross","quantity":{"value":"5","unitId":"bag"}}');
   result := public.preptrack_session_command(station,null,'read_inventory','{}')#>'{value,lowFlags}';
   assert result='[{"itemId":"frozen-mango-bag","scope":"norcross"}]';
+
+  -- Station phones cannot invoke manager inventory edit actions.
+  begin
+    perform public.preptrack_session_command(station,gen_random_uuid(),'adjust_stock',
+      '{"storeId":"norcross","itemId":"fresh-oranges-bag","areaId":"norcross-front","quantity":{"value":"4","unitId":"bag"}}');
+    raise exception 'Station account should not adjust stock directly';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Manager adjusts stock directly on an item bin, adds/removes units, creates and retires an item.
+  perform public.preptrack_session_command(manager,gen_random_uuid(),'adjust_stock',
+    '{"storeId":"norcross","itemId":"fresh-oranges-bag","areaId":"norcross-front","quantity":{"value":"4","unitId":"bag"},"reason":"Delivery arrival"}');
+  assert exists(select 1 from prep.stock s where s.store_id='norcross' and s.item_id='fresh-oranges-bag' and s.quantity=4);
+
+  begin
+    perform public.preptrack_session_command(manager,gen_random_uuid(),'manage_item_units',
+      '{"productId":"fresh-oranges","op":"remove_unit","itemId":"fresh-oranges-bag"}');
+    raise exception 'Removing a unit with positive stock should fail';
+  exception when sqlstate 'PTP02' then null;
+  end;
+
+  perform public.preptrack_session_command(manager,gen_random_uuid(),'adjust_stock',
+    '{"storeId":"norcross","itemId":"fresh-oranges-bag","areaId":"norcross-front","quantity":{"value":"0","unitId":"bag"}}');
+  perform public.preptrack_session_command(manager,gen_random_uuid(),'manage_item_units',
+    '{"productId":"fresh-oranges","op":"remove_unit","itemId":"fresh-oranges-bag"}');
+  assert not exists(select 1 from prep.items where id='fresh-oranges-bag' and active);
+
+  result := public.preptrack_session_command(manager,gen_random_uuid(),'create_item',
+    '{"name":"Winter Melon Tea","category":"Tea & Coffee","unit":"L","prep":true}');
+  assert (result#>>'{value,productId}') is not null;
+  perform public.preptrack_session_command(manager,gen_random_uuid(),'retire_item',
+    jsonb_build_object('productId', result#>>'{value,productId}'));
+  assert not exists(select 1 from prep.items where id=(result#>>'{value,productId}') and active);
 end;
 $$;
 rollback;

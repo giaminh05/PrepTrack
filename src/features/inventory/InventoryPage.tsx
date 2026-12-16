@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Inventory, Item, StockRow, Store } from '../../../supabase/functions/_shared/contracts'
 import Icon from '../../components/Icon'
 import PageHeading from '../../components/PageHeading'
 import { fromFixedUnits, toFixedUnits } from '../../data/values'
 import { useLocale } from '../../locale'
+import type { MessageKey } from '../../messages'
 import { appRoute } from '../../navigation'
+import { AddItemDialog, EditOnHandDialog, EditUnitsDialog, RemoveItemDialog } from './InventoryDialogs'
 
 function stockAmounts(rows: StockRow[], storeDays: ReadonlyMap<string, string>) {
   let physical = 0n
@@ -39,6 +41,26 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
   const storeId = stationStoreId ?? selectedStore
   const [query, setQuery] = useState('')
   const [onlyLow, setOnlyLow] = useState(false)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [modal, setModal] = useState<{ kind: 'add' } | { kind: 'onHand' | 'units' | 'remove'; productId: string } | null>(null)
+  const [notice, setNotice] = useState<MessageKey | ''>('')
+  const menuContainerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!openMenuId) return
+    function closeOnOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !menuContainerRef.current?.contains(event.target)) setOpenMenuId(null)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpenMenuId(null)
+    }
+    document.addEventListener('pointerdown', closeOnOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [openMenuId])
   const search = query.trim().toLocaleLowerCase()
   const scope = inventory.stores.find(store => store.id === storeId)
   const countStore = workStores.find(store => store.id === storeId) ?? workingStore
@@ -119,23 +141,32 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
                 : inventory.stores.map(store => <span key={store.id}>{store.name} · {countStatus(store.id)}</span>)}
             </div>
           </div>
-          {countStore && <a className="button text-button stock-count-link" data-app-link href={appRoute('count', { store: countStore.id })}>
-            {t('countAt', { store: countStore.name })}
-          </a>}
+          <div className="stock-footer-actions">
+            {manager && <button type="button" className="secondary stock-add-item" onClick={() => { setOpenMenuId(null); setNotice(''); setModal({ kind: 'add' }) }}>
+              <Icon name="plus" /><span>{t('addItem')}</span>
+            </button>}
+            {countStore && <a className="button text-button stock-count-link" data-app-link href={appRoute('count', { store: countStore.id })}>
+              {t('countAt', { store: countStore.name })}
+            </a>}
+          </div>
         </div>
       </div>
 
-      <div className="stock-groups">
+      {notice && <p className="notice" role="status">{t(notice)}</p>}
+
+      <div className="stock-groups" ref={menuContainerRef}>
         {Array.from(new Set(items.map(item => item.category))).map(category => <section key={category} className="inventory-group">
           <h2>{categoryName(category)}</h2>
           {Array.from(products.values()).filter(([item]) => item.category === category).map(variants => {
             const item = variants[0]
+            const productId = item.productId ?? item.id
             const recordedVariants = variants.filter(variant => rowsByItem.has(variant.id))
             const unrecordedUnits = variants.filter(variant => !rowsByItem.has(variant.id)).map(variant => unit(variant.unit)).join(' · ')
             const allRows = variants.flatMap(variant => rowsByItem.get(variant.id) ?? [])
             const lowScopes = [...new Set(variants.flatMap(variant => lowByItem.get(variant.id) ?? []))]
             const affectedStores = lowScopes.filter(id => id !== 'combined').map(storeName).join(', ')
             const counted = allRows.flatMap(row => row.countedAt ? [row.countedAt] : []).sort().at(-1)
+            const menuOpen = openMenuId === productId
             return <div key={item.id} className="item-row">
               <div>
                 <strong>{item.name}</strong>
@@ -144,26 +175,46 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
                 </small>}
                 {scope && counted && <small>{time(counted)}</small>}
               </div>
-              <div className="amount">
-                {recordedVariants.length === 0 ? <strong className="muted unknown-amount">{t('unrecorded')}</strong>
-                  : recordedVariants.map(variant => {
-                    const rows = rowsByItem.get(variant.id) ?? []
-                    const { physical, usable, expired, held } = stockAmounts(rows, storeDays)
-                    const usableAmount = amount(fromFixedUnits(usable), variant.unit)
-                    return <div key={variant.id}>
-                      <strong>{physical === usable ? usableAmount : t('usableStock', { amount: usableAmount })}</strong>
-                      {physical !== usable && <small>{t('physicalStock', { amount: amount(fromFixedUnits(physical), variant.unit) })}</small>}
-                      {expired > 0n && <small className="status status-warn">
-                        {t('expiredStock', { amount: amount(fromFixedUnits(expired), variant.unit) })}
-                      </small>}
-                      {held > 0n && <small className="status status-warn">
-                        {t('heldStock', { amount: amount(fromFixedUnits(held), variant.unit) })}
-                      </small>}
-                      {storeId === 'combined' && new Set(rows.map(row => row.storeId)).size < inventory.stores.length
-                        && <small>{t('missingStore')}</small>}
-                    </div>
-                  })}
-                {recordedVariants.length > 0 && unrecordedUnits && <small>{t('unrecorded')} ({unrecordedUnits})</small>}
+              <div className="item-row-tail">
+                <div className="amount">
+                  {recordedVariants.length === 0 ? <strong className="muted unknown-amount">{t('unrecorded')}</strong>
+                    : recordedVariants.map(variant => {
+                      const rows = rowsByItem.get(variant.id) ?? []
+                      const { physical, usable, expired, held } = stockAmounts(rows, storeDays)
+                      const usableAmount = amount(fromFixedUnits(usable), variant.unit)
+                      return <div key={variant.id}>
+                        <strong>{physical === usable ? usableAmount : t('usableStock', { amount: usableAmount })}</strong>
+                        {physical !== usable && <small>{t('physicalStock', { amount: amount(fromFixedUnits(physical), variant.unit) })}</small>}
+                        {expired > 0n && <small className="status status-warn">
+                          {t('expiredStock', { amount: amount(fromFixedUnits(expired), variant.unit) })}
+                        </small>}
+                        {held > 0n && <small className="status status-warn">
+                          {t('heldStock', { amount: amount(fromFixedUnits(held), variant.unit) })}
+                        </small>}
+                        {storeId === 'combined' && new Set(rows.map(row => row.storeId)).size < inventory.stores.length
+                          && <small>{t('missingStore')}</small>}
+                      </div>
+                    })}
+                  {recordedVariants.length > 0 && unrecordedUnits && <small>{t('unrecorded')} ({unrecordedUnits})</small>}
+                </div>
+                {manager && <div className="item-edit">
+                  <button type="button" className="secondary item-edit-button" aria-expanded={menuOpen} aria-haspopup="menu"
+                    aria-label={t('editItemNamed', { item: item.name })}
+                    onClick={() => setOpenMenuId(current => current === productId ? null : productId)}>
+                    <Icon name="edit" /><span>{t('editItem')}</span>
+                  </button>
+                  {menuOpen && <div role="menu" aria-label={t('editActionsFor', { item: item.name })} className="item-edit-menu">
+                    <button type="button" role="menuitem" onClick={() => {
+                      setOpenMenuId(null); setNotice(''); setModal({ kind: 'onHand', productId })
+                    }}>{t('editOnHand')}</button>
+                    <button type="button" role="menuitem" onClick={() => {
+                      setOpenMenuId(null); setNotice(''); setModal({ kind: 'units', productId })
+                    }}>{t('editUnits')}</button>
+                    <button type="button" role="menuitem" className="danger-menu-item" onClick={() => {
+                      setOpenMenuId(null); setNotice(''); setModal({ kind: 'remove', productId })
+                    }}>{t('removeItem')}</button>
+                  </div>}
+                </div>}
               </div>
             </div>
           })}
@@ -171,5 +222,28 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
         {items.length === 0 && <p className="panel empty-state">{t(onlyLow ? 'noLowMatches' : 'noMatches')}</p>}
       </div>
     </section>
+
+    {manager && modal?.kind === 'add' && <AddItemDialog close={() => setModal(null)} saved={() => {
+      setModal(null); setNotice('itemCreated'); refresh()
+    }} />}
+    {manager && modal && modal.kind !== 'add' && (() => {
+      const variants = inventory.items.filter(entry => (entry.productId ?? entry.id) === modal.productId)
+      if (variants.length === 0) return null
+      if (modal.kind === 'onHand') {
+        return <EditOnHandDialog item={variants[0]} variants={variants} inventory={inventory}
+          initialStoreId={storeId !== 'combined' ? storeId : (inventory.stores[0]?.id ?? 'norcross')}
+          close={() => setModal(null)} saved={() => { setModal(null); setNotice('onHandSaved'); refresh() }} />
+      }
+      if (modal.kind === 'units') {
+        return <EditUnitsDialog productId={modal.productId} variants={variants} inventory={inventory}
+          close={() => setModal(null)} saved={keepOpen => {
+            if (!keepOpen) setModal(null)
+            setNotice('unitUpdated')
+            refresh()
+          }} />
+      }
+      return <RemoveItemDialog productId={modal.productId} item={variants[0]} variants={variants} inventory={inventory}
+        close={() => setModal(null)} saved={() => { setModal(null); setNotice('itemRemoved'); refresh() }} />
+    })()}
   </>
 }

@@ -18,6 +18,11 @@ function BatchForm({ inventory, store, context, done }: {
 }) {
   const { t, unit, area: areaName } = useLocale()
   const items = inventory.items.filter(item => item.prep)
+  const productCounts = new Map<string, number>()
+  for (const entry of items) {
+    const key = entry.productId ?? entry.id
+    productCounts.set(key, (productCounts.get(key) ?? 0) + 1)
+  }
   const [itemId, setItemId] = useState(items[0]?.id ?? '')
   const [preparedOn, setPreparedOn] = useState(store.today)
   const [rows, setRows] = useState(1)
@@ -49,7 +54,9 @@ function BatchForm({ inventory, store, context, done }: {
   return <><form className="panel batch-form" onSubmit={submit}>
     <h2>{t('newBatch')}</h2>
     <label>{t('item')}<select value={itemId} disabled={busy} onChange={event => setItemId(event.target.value)}>
-      {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      {items.map(item => <option key={item.id} value={item.id}>
+        {(productCounts.get(item.productId ?? item.id) ?? 0) > 1 ? `${item.name} · ${unit(item.unit)}` : item.name}
+      </option>)}</select></label>
     <div className="batch-details"><DateField label={t('preparedOn')} value={preparedOn}
       onChange={setPreparedOn} max={store.today} disabled={busy} required />
       <label>{t('place')}<select name="area" defaultValue={store.id + '-back'} disabled={busy}>

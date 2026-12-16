@@ -43,6 +43,8 @@ export function inventoryHandler(dependencies: Dependencies) {
         command.payload as Record<string, unknown>, verifier)
       if (result.code === '42501') return reply(403, { code: 'permission' })
       if (result.code === 'PTP01') return reply(409, { code: 'pin_in_use' })
+      if (result.code === 'PTP02') return reply(409, { code: 'has_stock' })
+      if (result.code === 'PTP03') return reply(409, { code: 'duplicate_item' })
       if (['23505', 'P0002', '40001'].includes(result.code ?? '')) return reply(409, { code: 'conflict' })
       if (result.code?.startsWith('22') || result.code?.startsWith('23')) return reply(422, { code: 'input' })
       if (result.code) return reply(503, { code: 'database' })

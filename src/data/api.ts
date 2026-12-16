@@ -4,6 +4,7 @@ import type { MessageKey } from '../messages'
 
 const messages: Record<string, MessageKey> = {
   auth: 'authError', permission: 'permissionError', conflict: 'conflictError',
+  has_stock: 'hasStockError', duplicate_item: 'duplicateItemError',
   input: 'inputError', size: 'tooLarge',
   pin_required: 'pinRequired', pin_format: 'pinFormat', pin_invalid: 'pinInvalid', pin_locked: 'pinLocked', pin_in_use: 'pinInUse',
   pushUnsupported: 'pushUnsupported', pushPermission: 'pushPermission', pushRegistration: 'pushRegistration',

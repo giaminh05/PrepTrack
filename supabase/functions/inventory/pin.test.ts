@@ -32,3 +32,17 @@ test('PIN format and rate-limit responses are distinct from authentication failu
   expect(limited.status).toBe(429)
   expect(await limited.json()).toEqual({ code: 'pin_locked' })
 })
+
+test('custom SQLSTATE error codes for manager edits map to distinct HTTP 409/403 codes', async () => {
+  for (const [sqlCode, httpStatus, bodyCode] of [
+    ['42501', 403, 'permission'],
+    ['PTP02', 409, 'has_stock'],
+    ['PTP03', 409, 'duplicate_item'],
+  ] as const) {
+    const command = vi.fn(async () => ({ data: null, code: sqlCode }))
+    const handler = inventoryHandler({ allowedOrigins: [], userId: async () => account, pinVerifier: fixtureVerifier, command })
+    const response = await handler(request())
+    expect(response.status).toBe(httpStatus)
+    expect(await response.json()).toEqual({ code: bodyCode })
+  }
+})

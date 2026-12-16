@@ -36,6 +36,14 @@ Count entry presents a unit selector for each item with multiple package units. 
 
 Keep historical locations and units from submitted counts and movements. Current stock uses observations at the active locations and in the current units. Amounts recorded with retired locations or units remain in the original reports. Retain the quantities in an incompatible local draft for reference when the employee re-enters them.
 
+## PT-13. Catalog synchronization and inline manager inventory editing
+
+On December 16, 2026, the owner approved aligning the active catalog with store count reporting (`Herbal`, `Matcha Base`, `Thạch trong`, `Sauce Cốm`, and `Sauce Bắp`; retiring duplicate `Kem Cốm` in favor of `Green Rice Foam`; adding `bag`/`case` variants for frozen corn, `bag` alongside `each` for fresh oranges, avocados, and apples, and `container` alongside `tray` for grass jelly and pandan jelly; keeping liquid prep entries in `L`/`qt`/`mL`, and mapping `Tủ trên` to `Tủ trước`).
+
+Managers can also add items, adjust on-hand stock quantities directly from the Inventory view, add/replace/remove item units, and retire unused items via an inline edit menu and dedicated popups while preserving historical ledger records and blocking deletions while stock or active deliveries remain. Store phones and staff accounts remain read-only for catalog structure and direct stock adjustments.
+
+On stock counts, non-prep bins that already have a `0` book balance are omitted from subsequent count forms until new inventory arrives via `+ Add unit or location` (with existing zero-stock bin metadata attached when re-counted), while any bin with a positive book balance shows a subtle book reminder (`Book: X · enter 0 if empty`) and a quick `Out (0)` action to prevent accidental uncounted blanks.
+
 ## Discovery and approval process
 
 1. Capture owner goals, intended users, success measures, constraints and operational context. Assign requirement IDs and record source, confidence and open questions.

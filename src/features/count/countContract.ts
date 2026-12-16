@@ -23,7 +23,7 @@ export function initialLines(inventory: Inventory, store: Store): DraftLine[] {
   const areas = inventory.areas.filter(area => area.storeId === store.id)
   return inventory.items.flatMap(item => {
     const recorded = inventory.stock.filter(row => row.itemId === item.id && row.storeId === store.id
-      && (Number(row.quantity) > 0 || !row.jarId))
+      && Number(row.quantity) > 0)
     if (!recorded.length) {
       const preferred = store.id + (item.prep ? '-back' : '-front')
       return newLine(item.id, areas.find(area => area.id === preferred)?.id ?? areas[0]?.id ?? preferred, item.unit)
@@ -54,8 +54,18 @@ export function restoreCountDraft(saved: CountDraft, fresh: CountDraft, inventor
   }
   if (!updated && fresh.lines.every(line => current.has(line.itemId))) return saved
   const lines = [...current.values()].flat()
-  lines.push(...fresh.lines.filter(line => !current.has(line.itemId)))
+  const usedKeys = new Set(lines.map(line => line.key))
+  for (const line of fresh.lines) {
+    if (!current.has(line.itemId)) {
+      lines.push(usedKeys.has(line.key) ? { ...line, key: crypto.randomUUID() } : line)
+    }
+  }
   return { ...saved, id: fresh.id, lines, previousLines: previous }
+}
+
+export function findZeroStockBin(inventory: Inventory, storeId: string, line: DraftLine) {
+  return inventory.stock.find(row => row.storeId === storeId && row.areaId === line.areaId
+    && row.itemId === line.itemId && !row.jarId && Number(row.quantity) <= 0)
 }
 
 export function asObservation(line: DraftLine) {

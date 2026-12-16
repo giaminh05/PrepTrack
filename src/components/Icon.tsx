@@ -21,6 +21,7 @@ const symbols = {
   plus: <path d="M12 5v14M5 12h14" />,
   print: <><path d="M6 8V3h12v5m0 9h3v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6h3m0-3h12v7H6z" /><path d="M17 12h1" /></>,
   close: <path d="m6 6 12 12M18 6 6 18" />,
+  edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>,
   history: <><path d="M4 11a8 8 0 1 1 2 6m-2-6V6m0 5h5m3-4v5l3 2" /></>,
 } satisfies Record<string, ReactNode>
 
