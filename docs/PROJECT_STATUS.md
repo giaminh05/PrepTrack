@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-11 (Asia/Bangkok).
+Last updated: 2026-12-16 (Asia/Bangkok).
 
 ## Current phase
 
@@ -36,7 +36,7 @@ The UX and layout stability pass stabilizes the mobile header to two rows while 
 
 Frozen package count entry places the unit selector inline next to the quantity field on each unpinned line so multiple package units and locations (`1 thùng`, `3 bịch`) can be entered and viewed simultaneously, and any newly added unpinned line keeps both its unit and location selectors editable. See [inline unit picker verification](VALIDATION.md#inline-package-unit-picker-in-stock-counts).
 
-The catalog now includes `Herbal`, `Matcha Base`, `Thạch trong`, `Sauce Cốm`, and `Sauce Bắp`, retires duplicate `Kem Cốm`, splits `Frozen Corn` into `bag`/`case`, adds `bag` variants for fresh oranges/avocados/apples, and adds `container` variants for grass jelly and pandan jelly. Managers can create items, open an inline Edit menu on any inventory item to adjust on-hand stock (`Edit on hand`), manage units/rename (`Edit đơn vị`), and retire zero-stock items directly from Inventory popups. Count sheets hide zero-balance non-prep server rows on later counts and show a book-quantity reminder with a quick `Out (0)` button on positive-balance rows. See [catalog sync and manager inventory editing verification](VALIDATION.md#catalog-synchronization-and-manager-inventory-editing).
+The catalog now includes `Herbal`, `Matcha Base`, `Thạch trong`, `Sauce Cốm`, and `Sauce Bắp`, retires duplicate `Kem Cốm`, splits `Frozen Corn` into `bag`/`case`, adds `bag` variants for fresh oranges/avocados/apples, and adds `container` variants for grass jelly and pandan jelly. Managers can create items, open an inline Edit menu on any inventory item to adjust on-hand stock (`Edit on hand`), manage units/rename (`Edit đơn vị`), configure low-stock thresholds (`Đặt ngưỡng sắp hết` / `Low-stock threshold`), and retire zero-stock items directly from Inventory popups, while Alerts focuses on active alerts, jar activity, restocked items, and push notifications. Count sheets hide zero-balance non-prep server rows on later counts and show a book-quantity reminder with a quick `Out (0)` button on positive-balance rows. See [catalog sync and manager inventory editing verification](VALIDATION.md#catalog-synchronization-and-manager-inventory-editing).
 
 ## Verification status
 

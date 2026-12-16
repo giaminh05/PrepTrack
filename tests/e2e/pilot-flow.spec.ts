@@ -46,11 +46,17 @@ test('the browser records prep, delivery and stock in the same PostgreSQL databa
     await page.getByRole('button', { name: 'Gửi kiểm kê' }).click()
     await expect(page.getByText('Đã gửi phiếu kiểm kê.')).toBeVisible()
 
+    await page.getByRole('link', { name: 'Tồn kho' }).click()
+    await page.getByRole('searchbox', { name: 'Tìm món' }).fill('Classic Milk Tea')
+    await page.getByRole('button', { name: 'Sửa Classic Milk Tea', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Đặt ngưỡng sắp hết', exact: true }).click()
+    const thresholdDialog = page.getByRole('dialog', { name: 'Ngưỡng sắp hết · Classic Milk Tea' })
+    await thresholdDialog.getByLabel('Phạm vi').selectOption('duluth')
+    await thresholdDialog.getByLabel('Ngưỡng sắp hết').fill('1')
+    await thresholdDialog.getByRole('button', { name: 'Lưu ngưỡng', exact: true }).click()
+    await expect(page.getByText('Đã lưu ngưỡng.')).toBeVisible()
+
     await page.getByRole('link', { name: 'Cảnh báo' }).click()
-    await page.getByRole('combobox', { name: 'Món', exact: true }).selectOption('classic-milk-tea')
-    await page.getByLabel('Phạm vi').selectOption('duluth')
-    await page.getByLabel('Ngưỡng sắp hết').fill('1')
-    await page.getByRole('button', { name: 'Lưu ngưỡng' }).click()
     const duluthAlert = page.getByRole('article').filter({ hasText: 'Classic Milk Tea' }).filter({ hasText: 'Duluth' })
     await expect(duluthAlert).toContainText('Sắp hết')
 

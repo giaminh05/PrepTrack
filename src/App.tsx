@@ -237,7 +237,7 @@ export default function App() {
         {activeData && <>
           <Suspense fallback={<p className="panel" role="status">{t('opening')}</p>}>
             {view === 'inventory' ? <InventoryPage key={search} inventory={activeData.inventory} refresh={refresh}
-              workStores={allowedStores} workingStore={store} stationStoreId={pinnedStore} manager={actor?.role === 'manager'} />
+              workStores={allowedStores} workingStore={store} stationStoreId={pinnedStore} manager={actor?.role === 'manager'} actorId={actor?.id} />
               : view === 'count' && store ? <CountPage key={currentId + ':' + store.id + ':' + itemFilter} actor={activeData.context.actor} store={store}
                 inventory={activeData.inventory} refresh={refresh} storeSelector={storeSelector} initialFilter={itemFilter} />
               : view === 'prep' && store ? <>
@@ -251,7 +251,7 @@ export default function App() {
                 <div><a className="button secondary" data-app-link href={appRoute('inventory')}>{t('inventory')}</a></div>
               </div>
               : view === 'staff' ? <StaffPage key={actor.id} managerId={actor.id} refresh={refresh} />
-              : <AlertsPage key={currentId} actor={actor} inventory={activeData.inventory} />}
+              : <AlertsPage key={currentId} actor={actor} />}
           </Suspense>
         </>}
     </main>
