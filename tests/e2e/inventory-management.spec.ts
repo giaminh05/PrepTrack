@@ -83,6 +83,8 @@ test('manager adds, edits on-hand, edits units, and retires an item directly fro
       inventory.items = inventory.items.filter(item => (item.productId ?? item.id) !== productId)
       return { productId }
     }
+    if (command.action === 'read_alerts') return { rules: [], alerts: [], issues: [] }
+    if (command.action === 'set_threshold') return { itemId: String(command.payload.itemId), scope: String(command.payload.scope) }
     return undefined
   })
 
@@ -103,6 +105,7 @@ test('manager adds, edits on-hand, edits units, and retires an item directly fro
   const menu = page.getByRole('menu', { name: 'Tùy chọn sửa Oranges' })
   await expect(menu.getByRole('menuitem', { name: 'Edit on hand (Sửa tồn kho)' })).toBeVisible()
   await expect(menu.getByRole('menuitem', { name: 'Edit đơn vị (Sửa đơn vị)' })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: 'Đặt ngưỡng sắp hết' })).toBeVisible()
   await menu.getByRole('menuitem', { name: 'Edit on hand (Sửa tồn kho)' }).click()
 
   const onHand = page.getByRole('dialog')
@@ -115,6 +118,16 @@ test('manager adds, edits on-hand, edits units, and retires an item directly fro
   await expect(page.getByText('Đã cập nhật tồn kho.')).toBeVisible()
   const orangesRow = page.locator('.item-row').filter({ has: page.getByText('Oranges', { exact: true }) })
   await expect(orangesRow.getByText('6 bịch')).toBeVisible()
+
+  // Set threshold from Oranges edit menu (multi-unit variant selection)
+  await page.getByRole('button', { name: 'Sửa Oranges', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Đặt ngưỡng sắp hết', exact: true }).click()
+  const thresholdDialog = page.getByRole('dialog', { name: 'Ngưỡng sắp hết · Oranges' })
+  await thresholdDialog.getByLabel('Đơn vị').selectOption('fresh-oranges-bag')
+  await thresholdDialog.getByLabel('Phạm vi').selectOption('norcross')
+  await thresholdDialog.getByLabel('Ngưỡng sắp hết').fill('8')
+  await thresholdDialog.getByRole('button', { name: 'Lưu ngưỡng', exact: true }).click()
+  await expect(page.getByText('Đã lưu ngưỡng.')).toBeVisible()
 
   // Edit units popup: stock > 0 locks removing 'bịch', manager can add & remove 'thùng'
   await page.getByRole('button', { name: 'Sửa Oranges', exact: true }).click()

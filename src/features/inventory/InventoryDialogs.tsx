@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Inventory, Item } from '../../../supabase/functions/_shared/contracts'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
-import { useMutation } from '../../data/useWorkflow'
+import { useMutation, useQuery } from '../../data/useWorkflow'
 import { useLocale } from '../../locale'
 import { appRoute } from '../../navigation'
 import { countQuantityPattern } from '../count/countContract'
@@ -336,6 +336,87 @@ export function AddItemDialog({ close, saved }: { close: () => void; saved: () =
         <button disabled={busy || !name.trim()}>{t('saveItem')}</button>
         <button type="button" className="secondary" disabled={busy} onClick={close}>{t('cancel')}</button>
       </div>
+    </form>
+  </Modal>
+}
+
+/** Manager dialog to configure low-stock alert thresholds for an item directly from Inventory. */
+export function EditThresholdDialog({ item, variants, inventory, initialStoreId, actorId, close, saved }: {
+  item: Item; variants: Item[]; inventory: Inventory; initialStoreId: string; actorId: string
+  close: () => void; saved: () => void
+}) {
+  const { t, unit, amount } = useLocale()
+  const { post, busy, error, clearError } = useMutation()
+  type ThresholdRule = { itemId: string; itemName: string; scope: string; amount: string; unit: string }
+  const alertsQuery = useQuery<{ rules: ThresholdRule[] }>('read_alerts', actorId)
+  const [variantId, setVariantId] = useState(variants[0]?.id ?? item.id)
+  const [scope, setScope] = useState(initialStoreId || 'combined')
+  const activeVariant = variants.find(entry => entry.id === variantId) ?? variants[0] ?? item
+  const variantIds = new Set(variants.map(entry => entry.id))
+  const itemRules = (alertsQuery.value?.rules ?? []).filter(rule => variantIds.has(rule.itemId))
+  const existingRule = itemRules.find(rule => rule.itemId === activeVariant.id && rule.scope === scope)
+  const selectionKey = [activeVariant.id, scope, existingRule?.amount ?? ''].join(':')
+  const [thresholdDraft, setThresholdDraft] = useState<{ key: string; value: string }>()
+  const thresholdValue = thresholdDraft?.key === selectionKey ? thresholdDraft.value : (existingRule?.amount ?? '')
+  const scopeLabel = (value: string) => value === 'combined'
+    ? t('bothStores')
+    : (inventory.stores.find(store => store.id === value)?.name ?? value)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    clearError()
+    const result = await post('set_threshold', {
+      itemId: activeVariant.id,
+      scope,
+      quantity: { value: normalizeDecimal(thresholdValue), unitId: activeVariant.unit },
+    })
+    if (result) saved()
+  }
+
+  return <Modal title={t('thresholdTitle', { item: item.name })} close={close}>
+    <form className="dialog-scroll stack" onSubmit={submit}>
+      <div className={variants.length > 1 ? 'form-grid' : undefined}>
+        {variants.length > 1 && <label>{t('unit')}
+          <select value={activeVariant.id} disabled={busy} onChange={event => setVariantId(event.target.value)}>
+            {variants.map(variant => <option key={variant.id} value={variant.id}>{unit(variant.unit)}</option>)}
+          </select>
+        </label>}
+        <label>{t('scope')}
+          <select value={scope} disabled={busy} onChange={event => setScope(event.target.value)}>
+            {inventory.stores.map(store => <option key={store.id} value={store.id}>{store.name}</option>)}
+            <option value="combined">{t('bothStores')}</option>
+          </select>
+        </label>
+      </div>
+
+      <label>{t('threshold')} ({unit(activeVariant.unit)})
+        <input aria-label={t('threshold')} name="amount" inputMode="decimal" pattern={countQuantityPattern} required data-dialog-focus
+          value={thresholdValue} disabled={busy}
+          onChange={event => setThresholdDraft({ key: selectionKey, value: event.target.value })} />
+      </label>
+
+      {alertsQuery.loading && <p className="muted" role="status">{t('loadingAlerts')}</p>}
+      {alertsQuery.error && <p className="error" role="alert">{alertsQuery.error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+
+      <div className="button-row">
+        <button disabled={busy}>{t('saveThreshold')}</button>
+        <button type="button" className="secondary" disabled={busy} onClick={close}>{t('cancel')}</button>
+      </div>
+
+      {itemRules.length > 0 && <section className="threshold-list">
+        <strong className="section-label">{t('configuredThresholds')}</strong>
+        <ul>
+          {itemRules.map(rule => <li key={rule.itemId + ':' + rule.scope}>
+            <button type="button" className="secondary threshold-rule" disabled={busy}
+              onClick={() => { setVariantId(rule.itemId); setScope(rule.scope) }}>
+              <span>{variants.length > 1 ? unit(rule.unit) + ' · ' : ''}{scopeLabel(rule.scope)}</span>
+              <strong>{amount(rule.amount, rule.unit)}</strong>
+            </button>
+          </li>)}
+        </ul>
+      </section>}
     </form>
   </Modal>
 }

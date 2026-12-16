@@ -6,7 +6,7 @@ import { fromFixedUnits, toFixedUnits } from '../../data/values'
 import { useLocale } from '../../locale'
 import type { MessageKey } from '../../messages'
 import { appRoute } from '../../navigation'
-import { AddItemDialog, EditOnHandDialog, EditUnitsDialog, RemoveItemDialog } from './InventoryDialogs'
+import { AddItemDialog, EditOnHandDialog, EditThresholdDialog, EditUnitsDialog, RemoveItemDialog } from './InventoryDialogs'
 
 function stockAmounts(rows: StockRow[], storeDays: ReadonlyMap<string, string>) {
   let physical = 0n
@@ -27,13 +27,14 @@ function stockAmounts(rows: StockRow[], storeDays: ReadonlyMap<string, string>) 
   return { physical, usable, expired, held }
 }
 
-export default function InventoryPage({ inventory, refresh, workingStore, workStores, stationStoreId, manager }: {
+export default function InventoryPage({ inventory, refresh, workingStore, workStores, stationStoreId, manager, actorId = '' }: {
   inventory: Inventory
   refresh: () => void
   workingStore?: Store
   workStores: Store[]
   stationStoreId?: string
   manager?: boolean
+  actorId?: string
 }) {
   const { t, time, amount, unit, category: categoryName } = useLocale()
   const requestedStore = new URLSearchParams(location.search).get('store')
@@ -42,7 +43,7 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
   const [query, setQuery] = useState('')
   const [onlyLow, setOnlyLow] = useState(false)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
-  const [modal, setModal] = useState<{ kind: 'add' } | { kind: 'onHand' | 'units' | 'remove'; productId: string } | null>(null)
+  const [modal, setModal] = useState<{ kind: 'add' } | { kind: 'onHand' | 'units' | 'threshold' | 'remove'; productId: string } | null>(null)
   const [notice, setNotice] = useState<MessageKey | ''>('')
   const menuContainerRef = useRef<HTMLDivElement>(null)
 
@@ -210,6 +211,9 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
                     <button type="button" role="menuitem" onClick={() => {
                       setOpenMenuId(null); setNotice(''); setModal({ kind: 'units', productId })
                     }}>{t('editUnits')}</button>
+                    <button type="button" role="menuitem" onClick={() => {
+                      setOpenMenuId(null); setNotice(''); setModal({ kind: 'threshold', productId })
+                    }}>{t('editThreshold')}</button>
                     <button type="button" role="menuitem" className="danger-menu-item" onClick={() => {
                       setOpenMenuId(null); setNotice(''); setModal({ kind: 'remove', productId })
                     }}>{t('removeItem')}</button>
@@ -241,6 +245,11 @@ export default function InventoryPage({ inventory, refresh, workingStore, workSt
             setNotice('unitUpdated')
             refresh()
           }} />
+      }
+      if (modal.kind === 'threshold') {
+        return <EditThresholdDialog item={variants[0]} variants={variants} inventory={inventory}
+          initialStoreId={storeId} actorId={actorId}
+          close={() => setModal(null)} saved={() => { setModal(null); setNotice('thresholdSaved'); refresh() }} />
       }
       return <RemoveItemDialog productId={modal.productId} item={variants[0]} variants={variants} inventory={inventory}
         close={() => setModal(null)} saved={() => { setModal(null); setNotice('itemRemoved'); refresh() }} />

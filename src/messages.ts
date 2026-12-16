@@ -263,6 +263,8 @@ const messages = {
   editActionsFor: ['Tùy chọn sửa {item}', 'Edit actions for {item}'],
   editOnHand: ['Edit on hand (Sửa tồn kho)', 'Edit on hand'],
   editUnits: ['Edit đơn vị (Sửa đơn vị)', 'Edit units'],
+  editThreshold: ['Đặt ngưỡng sắp hết', 'Low-stock threshold'],
+  thresholdTitle: ['Ngưỡng sắp hết · {item}', 'Low-stock threshold · {item}'],
   removeItem: ['Xóa món', 'Remove item'],
   removeItemTitle: ['Xóa {item}', 'Remove {item}'],
   removeItemConfirm: ['Món này sẽ bị ẩn khỏi Tồn kho, Kiểm kê, Làm mẻ và cảnh báo mới. Lịch sử kiểm kê cũ vẫn được giữ nguyên.', 'This item will be hidden from Inventory, Stock count, Prep, and new alerts. Past history is preserved.'],
