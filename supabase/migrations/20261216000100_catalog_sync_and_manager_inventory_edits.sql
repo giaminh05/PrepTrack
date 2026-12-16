@@ -70,39 +70,39 @@ on conflict (item_id,unit) do update set multiplier=excluded.multiplier;
 create or replace function prep.adjust_stock(actor prep.members, operation uuid, payload jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
 declare
-  store_id text := payload->>'storeId';
-  area_id text := payload->>'areaId';
-  item_id text := payload->>'itemId';
+  target_store text := payload->>'storeId';
+  target_area text := payload->>'areaId';
+  target_item text := payload->>'itemId';
   reason text := coalesce(nullif(left(trim(coalesce(payload->>'reason','')),300),''),'Manager adjustment');
   item prep.items;
   area prep.areas;
   bin prep.stock;
   amount numeric;
 begin
-  perform prep.require_store(actor, store_id);
+  perform prep.require_store(actor, target_store);
   if payload->>'stockId' is not null then
-    select * into strict bin from prep.stock where id=(payload->>'stockId')::uuid for update;
-    if bin.store_id<>store_id then raise exception 'Stock row does not belong to store' using errcode='22023'; end if;
-    select * into strict item from prep.items where id=bin.item_id and active;
-    select * into strict area from prep.areas where id=bin.area_id and active;
+    select * into strict bin from prep.stock s where s.id=(payload->>'stockId')::uuid for update;
+    if bin.store_id<>target_store then raise exception 'Stock row does not belong to store' using errcode='22023'; end if;
+    select * into strict item from prep.items i where i.id=bin.item_id and i.active;
+    select * into strict area from prep.areas a where a.id=bin.area_id and a.active;
     if payload ? 'basisRevision' and bin.revision<>coalesce((payload->>'basisRevision')::bigint,-1) then
       raise exception 'Stock changed concurrently' using errcode='40001';
     end if;
   else
-    select * into strict item from prep.items where id=item_id and active and not is_prep;
-    select * into strict area from prep.areas where id=area_id and store_id=adjust_stock.store_id and active;
+    select * into strict item from prep.items i where i.id=target_item and i.active and not i.is_prep;
+    select * into strict area from prep.areas a where a.id=target_area and a.store_id=target_store and a.active;
     select * into bin from prep.stock s
-    where s.store_id=adjust_stock.store_id and s.area_id=adjust_stock.area_id and s.item_id=item.id and s.jar_id is null
+    where s.store_id=target_store and s.area_id=target_area and s.item_id=item.id and s.jar_id is null
     for update;
     if found and payload ? 'basisRevision' and bin.revision<>coalesce((payload->>'basisRevision')::bigint,-1) then
       raise exception 'Stock changed concurrently' using errcode='40001';
     end if;
     if not found then
       insert into prep.stock(store_id,area_id,item_id,jar_id)
-      values(store_id,area.id,item.id,null)
+      values(target_store,area.id,item.id,null)
       on conflict (store_id,area_id,item_id,jar_id) do nothing;
       select * into strict bin from prep.stock s
-      where s.store_id=adjust_stock.store_id and s.area_id=adjust_stock.area_id and s.item_id=item.id and s.jar_id is null
+      where s.store_id=target_store and s.area_id=target_area and s.item_id=item.id and s.jar_id is null
       for update;
     end if;
   end if;
