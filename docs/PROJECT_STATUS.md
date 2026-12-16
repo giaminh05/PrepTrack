@@ -34,12 +34,14 @@ The phone audit follow-up puts jar references first in the delivery picker and f
 
 The UX and layout stability pass stabilizes the mobile header to two rows while loading, preloads the Latin webfont, clears restricted routes on sign-out, adds an Inventory return link on permission notices, formats Vietnamese timestamps with short month names, surfaces configured alert thresholds, aligns prep jar action buttons on one row, and adds page metadata and accessible filter naming. See [UX and CLS verification](VALIDATION.md#mobile-ux-layout-stability-and-accessibility-pass).
 
+Frozen package count entry places the unit selector inline next to the quantity field on each unpinned line so multiple package units and locations (`1 thùng`, `3 bịch`) can be entered and viewed simultaneously, and any newly added unpinned line keeps both its unit and location selectors editable. See [inline unit picker verification](VALIDATION.md#inline-package-unit-picker-in-stock-counts).
+
 ## Verification status
 
 - The printer sticker establishes USB + Ethernet and ZPL for the store's thermal label printer. The print profile uses 2.25 × 1.25 inch Chowbus media as a starting point. Validate actual dimensions, DPI and physical printing from Android and iPhone at the store.
 - A read-only Supabase check returned one Free organization and one visible active project. Confirm creation rights and the intended Free project slot before provisioning. Plan private backup custody and an isolated restore trial before pilot release.
 - Local verification covered the mobile PWA, both Edge entry points and PostgreSQL transactions. An independent review of the first MVP head identified workflow and retry issues. Regression tests exercise the fixes, including concurrent delivery requests and a disposal retry after the browser loses its reply. See [MVP validation evidence](VALIDATION.md#preptrack-mvp-local-validation).
-- The owner merged [PR #3](https://github.com/giaminh05/PrepTrack/pull/3) into main at `96586e2`. Current local work is on branch `fix/preptrack-ux-cls-audit`. Hosted PR/CI, the Docker PostgreSQL test run, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
+- The owner merged [PR #4](https://github.com/giaminh05/PrepTrack/pull/4) into main at `083e7fc`. Current local work is on branch `fix/preptrack-inline-unit-picker`. Hosted PR/CI, the Docker PostgreSQL test run, real Supabase Auth and Functions, store-device checks, approved backup custody and owner release approval are pending. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) and [verification backlog](KNOWN_ISSUES.md).
 
 ## Resume checklist
 

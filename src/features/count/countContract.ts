@@ -54,7 +54,12 @@ export function restoreCountDraft(saved: CountDraft, fresh: CountDraft, inventor
   }
   if (!updated && fresh.lines.every(line => current.has(line.itemId))) return saved
   const lines = [...current.values()].flat()
-  lines.push(...fresh.lines.filter(line => !current.has(line.itemId)))
+  const usedKeys = new Set(lines.map(line => line.key))
+  for (const line of fresh.lines) {
+    if (!current.has(line.itemId)) {
+      lines.push(usedKeys.has(line.key) ? { ...line, key: crypto.randomUUID() } : line)
+    }
+  }
   return { ...saved, id: fresh.id, lines, previousLines: previous }
 }
 
